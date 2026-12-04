@@ -85,7 +85,7 @@ dev = [
 # order, every date set to SOURCE_DATE_EPOCH, no user or group name, and the same gzip
 # header. Pinned, so that a release can be rebuilt with the backend that built it.
 [build-system]
-requires = ["hatchling==1.32.4"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.version]
