@@ -16,14 +16,14 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "0.4.4",
-    "@astrojs/starlight": "0.42.6",
+    "@astrojs/markdown-satteri": "0.4.10",
+    "@astrojs/starlight": "0.43.2",
     "@fontsource-variable/source-sans-3": "5.3.1",
     "@fontsource-variable/source-serif-4": "5.3.1",
-    "astro": "7.4.12",
-    "satteri": "0.10.5",
+    "astro": "7.4.13",
+    "satteri": "0.11.7",
     "sharp": "0.35.5",
-    "starlight-links-validator": "0.27.0"
+    "starlight-links-validator": "0.27.1"
   },
   "overrides": {
     "http-cache-semantics": "^4.3.0",
