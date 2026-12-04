@@ -23,6 +23,13 @@ MAX_LISTED = 200
 """Most payees one answer carries: more would fill an agent's context."""
 MAX_NAME = 500
 """YNAB refuses a payee name longer than this (SavePayee.name)."""
+RESERVED_PREFIXES = (
+    "transfer : ",
+    "starting balance",
+    "manual balance adjustment",
+    "reconciliation balance adjustment",
+)
+"""YNAB refuses a payee name starting with one of these, whatever its case (SavePayee.name)."""
 
 
 class Payee(Model):
@@ -164,7 +171,7 @@ def plan_rename(
     Raises:
         ValueError: If the payee is not one of the plan's, is a transfer's, or the new
             name is empty, longer than YNAB accepts, not on one line of visible
-            characters, or already another payee's.
+            characters, starts with a name YNAB reserves, or already another payee's.
     """
     transfers = {p["id"] for p in payees if p.get("transfer_account_id")}
     if payee_id in transfers:
@@ -184,6 +191,12 @@ def plan_rename(
             f"than {MAX_NAME}."
         )
     one_line(new_name)
+    if new_name.casefold().startswith(RESERVED_PREFIXES):
+        raise ValueError(
+            f"{untrusted(new_name)!r} starts with a name YNAB reserves (Transfer :, Starting "
+            "Balance, Manual Balance Adjustment or Reconciliation Balance Adjustment): choose "
+            "another name."
+        )
     taken = {p["name"].casefold() for p in payees if not p.get("deleted") and p["id"] != payee_id}
     if new_name.casefold() in taken:
         raise ValueError(
