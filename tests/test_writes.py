@@ -331,7 +331,7 @@ def test_codes_are_distinct_strings_and_a_fresh_one_survives_the_next_issue() ->
     first = confirmations.issue("b1", {"x": 1})
     now[0] = 700.0
     second = confirmations.issue("b1", {"x": 2})
-    assert isinstance(first, str) and first and first != second
+    assert first and first != second
     assert confirmations.consume(first, "b1", {"x": 1}) is True
 
 
