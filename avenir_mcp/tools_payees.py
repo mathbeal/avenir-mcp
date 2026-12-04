@@ -140,8 +140,8 @@ async def rename_payee(
 
     Raises:
         ToolError: If the payee is not one of the plan's or is a transfer's, the new name is
-            empty, not on one line of visible characters or already another payee's, or the
-            confirmation code is refused.
+            empty, not on one line of visible characters, starts with a name YNAB reserves, or
+            already another payee's, or the confirmation code is refused.
     """
     logger.info("Tool called: rename_payee")
     try:
