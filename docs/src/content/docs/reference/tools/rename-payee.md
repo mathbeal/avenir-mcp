@@ -83,6 +83,7 @@ Answer on the demo budget:
 - `Payee {payee_id} is not in this plan: use a payee_id from list_payees.`
 - `The new name is empty: give the merchant's name.`
 - `The new name is {new_name} characters: YNAB refuses a payee name longer than 500.`
+- `'{new_name}' starts with a name YNAB reserves (Transfer :, Starting Balance, Manual Balance Adjustment or Reconciliation Balance Adjustment): choose another name.`
 - `'{new_name}' is already the name of another payee: YNAB's API cannot merge two payees. Merge them in YNAB, or choose another name.`
 - `'{name}' contains a line break, control or format character (such as a zero-width or direction mark): give the name on one line, with visible characters only.`
 - `This client cannot ask the user to confirm, and AVENIR_MCP_REQUIRE_ELICITATION=1 forbids confirmation codes: nothing was changed. Use a client that supports MCP elicitation, or unset the variable.`
