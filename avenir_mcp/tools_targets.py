@@ -20,6 +20,7 @@ from avenir_mcp.app import WRITE_TAG, mcp
 from avenir_mcp.confirm import WriteStatus, gate, merged
 from avenir_mcp.model import Model
 from avenir_mcp.text import untrusted
+from avenir_mcp.triage import category_label
 
 logger = logging.getLogger(__name__)
 
@@ -134,7 +135,7 @@ async def set_category_target(  # pylint: disable=too-many-arguments,too-many-po
     result = TargetChange(
         status="applied",
         message="",
-        category=untrusted(category["name"]),
+        category=untrusted(category_label(category)),
         before=change.before,
         after=change.after,
         undoable=change.undo is not None,

@@ -229,6 +229,18 @@ def test_score_payee_counts_only_available_categories() -> None:
     assert result.category_id == "c2"
 
 
+def test_score_payee_ignores_a_category_present_but_hidden() -> None:
+    """A category YNAB returns but marks hidden still does not get suggested."""
+    categories: list[dict[str, Any]] = [
+        *_CATEGORIES,
+        {"id": "c-gym", "name": "Old gym", "hidden": True},
+    ]
+    history = {"AWS": {"c-gym": 9, "c2": 3}}
+    result = classifier.score_payee("AWS", history, categories)
+    assert result.auto_classify is True
+    assert result.category_id == "c2"
+
+
 def test_history_goes_on_after_a_transaction_without_category() -> None:
     """An uncategorised transaction is skipped, and the ones after it still counted."""
     txs: list[dict[str, Any]] = [
