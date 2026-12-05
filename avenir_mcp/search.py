@@ -16,8 +16,7 @@ from typing import Any
 from avenir_mcp.classifier import normalize_payee
 from avenir_mcp.client import amount_to_milliunit
 from avenir_mcp.model import Model
-from avenir_mcp.text import untrusted
-from avenir_mcp.triage import Line, line_fields
+from avenir_mcp.triage import Line, category_label, line_fields
 
 MAX_DAYS = 366
 DEFAULT_LIMIT = 50
@@ -95,9 +94,8 @@ def _categorisation(tx: dict[str, Any], labels: dict[str, str]) -> dict[str, Any
     """
     split = any(not sub.get("deleted") for sub in tx.get("subtransactions") or [])
     category_id = tx.get("category_id")
-    name = None if split or not category_id else labels.get(category_id)
     return {
-        "category": untrusted(name) if name is not None else None,
+        "category": None if split or not category_id else labels.get(category_id),
         "split": split,
         "cleared": tx.get("cleared", "uncleared"),
         "approved": bool(tx.get("approved")),
@@ -175,7 +173,7 @@ def find(  # pylint: disable=too-many-arguments
         ValueError: With a message saying what to fix, if the dates are reversed or
             span more than a year, or an account or a category is not in the plan.
     """
-    labels = {c["id"]: c["name"] for c in categories}
+    labels = {c["id"]: category_label(c) for c in categories}
     check(since, until, account_ids, {a["id"]: a["name"] for a in accounts}, (category_ids, labels))
     wanted = amount_to_milliunit(amount) if amount is not None else None
     first, last = since.isoformat(), until.isoformat() if until else None

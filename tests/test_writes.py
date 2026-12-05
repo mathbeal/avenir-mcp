@@ -17,6 +17,7 @@ _CATEGORIES: list[dict[str, Any]] = [
     {"id": "c-food", "name": "Groceries"},
     {"id": "c-fun", "name": "Leisure"},
     {"id": "c-visa", "name": "Visa", "category_group_name": "Credit Card Payments"},
+    {"id": "c-old", "name": "Old gym", "hidden": True},
 ]
 
 
@@ -82,6 +83,32 @@ def test_plan_skips_assignments_that_change_nothing() -> None:
     )
     assert not plan.changes
     assert plan.unchanged_count == 1
+
+
+def test_plan_names_a_hidden_from_category_instead_of_dropping_it() -> None:
+    """Moving off a hidden category names it, marked hidden, rather than showing none."""
+    plan = writes.plan_categorization(
+        [_tx("t1", "c-old")],
+        _CATEGORIES,
+        [writes.Assignment(transaction_id="t1", category_id="c-food")],
+    )
+    assert (plan.changes[0].from_category_id, plan.changes[0].from_category) == (
+        "c-old",
+        "Old gym (hidden)",
+    )
+
+
+def test_plan_accepts_assigning_to_a_hidden_category() -> None:
+    """A hidden category can still be assigned: it is not refused as unknown."""
+    plan = writes.plan_categorization(
+        [_tx("t1", "c-food")],
+        _CATEGORIES,
+        [writes.Assignment(transaction_id="t1", category_id="c-old")],
+    )
+    assert (plan.changes[0].to_category_id, plan.changes[0].to_category) == (
+        "c-old",
+        "Old gym (hidden)",
+    )
 
 
 def test_plan_rejects_an_unknown_transaction() -> None:
@@ -376,6 +403,14 @@ def test_undo_lists_each_change_the_other_way_round() -> None:
         }
     ]
     assert not plan.conflicts
+
+
+def test_undo_names_a_hidden_category_instead_of_dropping_it() -> None:
+    """Undoing back to a category since hidden names it, marked hidden, not none."""
+    changes = writes.plan_undo(
+        [_tx("t1", "c-food")], _CATEGORIES, [_move("t1", "c-old", "c-food")]
+    ).changes
+    assert (changes[0].to_category_id, changes[0].to_category) == ("c-old", "Old gym (hidden)")
 
 
 def test_undo_back_to_no_category_names_none() -> None:
