@@ -94,6 +94,13 @@ def test_categories_are_listed_once_without_deleted_ones() -> None:
     ]
 
 
+def test_categories_leave_out_a_hidden_one() -> None:
+    """A hidden category is not offered to classify with, unlike a plain one."""
+    categories = [*_CATEGORIES, {"id": "c-gym", "name": "Old gym", "hidden": True}]
+    result = triage.prepare([_tx("p1", "Unknown Cafe")], categories)
+    assert "c-gym" not in {c.category_id for c in result.categories}
+
+
 def test_items_are_newest_first_and_paginated_with_a_cursor() -> None:
     """A page holds `limit` items; next_cursor fetches the rest, then is None."""
     txs = [_tx(f"p{i}", f"Shop {i}", date=f"2026-09-{i:02d}") for i in range(1, 6)]

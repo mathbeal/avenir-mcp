@@ -17,6 +17,7 @@ from avenir_mcp.amounts import format_amount
 from avenir_mcp.app import WRITE_TAG, mcp
 from avenir_mcp.confirm import WriteResult, ask, not_applied, result_of, write_plan
 from avenir_mcp.text import untrusted
+from avenir_mcp.triage import category_label
 
 logger = logging.getLogger(__name__)
 
@@ -566,7 +567,7 @@ async def _undo_target(
     ):
         conflict = writes.Plan(conflicts=[details["category_id"]])
         return result_of("nothing_to_do", "The target changed since: left alone.", conflict)
-    question = f"Undo: set the target of {untrusted(category['name'])} back?"
+    question = f"Undo: set the target of {untrusted(category_label(category))} back?"
     fields = {"category": details["category_id"], "target": details["after"]}
     if (
         refused := await _confirm_undo(ctx, plan_id, entry, fields, question, confirmation)
