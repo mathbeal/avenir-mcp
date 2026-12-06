@@ -14,10 +14,12 @@ Share of each category's budget spent in a month, to see what is over or close.
 Use it for "am I over budget?" or "which categories are nearly used up?".
 Give month as the first day of a month, YYYY-MM-01; any other day is refused.
 'current' is the month in progress, where a share under 100 may only mean the
-month is not over. Amounts in currency units, spending as a positive number;
+month is not over. Amounts in currency units; spending net of any refund, so a
+category refunded more than it spent shows a negative amount and
 utilization_pct above 100 means over budget. carried_over says what the months
 before left in the category, so budgeted plus carried_over is what the month had
-to spend: a category can be over its budget and still have something left. For
+to spend: a category can be over its budget and still have something left.
+Categories that pay a credit card are left out, as paying one is not spending. For
 what is still available in each category use get_category_balances; for the
 month's totals, get_monthly_summary; for the months before, get_spending_trends.
 One YNAB request; changes nothing.
@@ -50,7 +52,7 @@ One YNAB request; changes nothing.
 | `group` | string | Name of the category's group, e.g. Fun for Tennis. |
 | `budgeted` | number | Amount assigned to the category this month. |
 | `carried_over` | number | What the months before left available in the category when this one started; zero when the category started the month on nothing. |
-| `actual` | number | Amount spent this month, as a positive number. |
+| `actual` | number | Net amount spent this month: negative when refunds exceeded spending. |
 | `balance` | number | What is left: budgeted minus spent, plus what was carried over; negative when overspent. |
 | `utilization_pct` | number | Spent as a share of budgeted, in percent; above 100 means overspent, 0 when nothing is budgeted. |
 

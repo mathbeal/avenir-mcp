@@ -76,11 +76,18 @@ def test_budget_vs_actual_preserves_all_categories() -> None:
     assert len(result) == 2
 
 
-def test_budget_vs_actual_actual_is_always_positive() -> None:
-    """The 'actual' field should always be positive (absolute value of activity)."""
+def test_budget_vs_actual_actual_is_positive_for_pure_spending() -> None:
+    """Spending with no refund: 'actual' is positive, as much as was spent."""
     cats = [_cat("c1", "Rent", budgeted=500_000, activity=-400_000)]
     result = analytics.budget_vs_actual(cats)
     assert result[0].actual >= 0.0
+
+
+def test_budget_vs_actual_nets_a_refund_against_spending() -> None:
+    """A refund reduces the expense; a month refunded more than it spent nets negative."""
+    cats = [_cat("c1", "Equipment", budgeted=100_000, activity=50_000, balance=150_000)]
+    result = analytics.budget_vs_actual(cats)
+    assert result[0].actual == -50.0
 
 
 def test_budget_vs_actual_names_what_earlier_months_carried_over() -> None:
@@ -301,6 +308,34 @@ def test_budget_vs_actual_and_trends_skip_internal_and_hidden_categories() -> No
     shown = _month_cat("c1", "Groceries", 50000)
     assert [c.name for c in analytics.budget_vs_actual([inflow, hidden, shown])] == ["Groceries"]
     assert list(analytics.spending_trends([("2026-09", [inflow, hidden, shown])])) == ["Groceries"]
+
+
+def test_budget_vs_actual_and_trends_skip_credit_card_payments() -> None:
+    """Paying a credit card moves money between envelopes; it is not spending."""
+    card = _month_cat("c9", "Visa", 0, category_group_name="Credit Card Payments")
+    shown = _month_cat("c1", "Groceries", 50000)
+    assert [c.name for c in analytics.budget_vs_actual([card, shown])] == ["Groceries"]
+    assert list(analytics.spending_trends([("2026-09", [card, shown])])) == ["Groceries"]
+
+
+def test_spending_trends_disambiguates_homonymous_categories_by_group() -> None:
+    """Two categories named "Other" in different groups are kept as two series, not merged."""
+    fun_other = {
+        "id": "c-fun-other",
+        "name": "Other",
+        "category_group_name": "Fun",
+        "activity": -10_000,
+    }
+    misc_other = {
+        "id": "c-misc-other",
+        "name": "Other",
+        "category_group_name": "Misc",
+        "activity": -20_000,
+    }
+    result = analytics.spending_trends([("2026-04-01", [fun_other, misc_other])])
+    assert "Other" not in result
+    assert result["Fun › Other"][0].amount == 10.0
+    assert result["Misc › Other"][0].amount == 20.0
 
 
 def test_budget_vs_actual_names_each_category_group() -> None:

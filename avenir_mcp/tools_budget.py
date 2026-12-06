@@ -206,10 +206,12 @@ async def get_budget_vs_actual(
     Use it for "am I over budget?" or "which categories are nearly used up?".
     Give month as the first day of a month, YYYY-MM-01; any other day is refused.
     'current' is the month in progress, where a share under 100 may only mean the
-    month is not over. Amounts in currency units, spending as a positive number;
+    month is not over. Amounts in currency units; spending net of any refund, so a
+    category refunded more than it spent shows a negative amount and
     utilization_pct above 100 means over budget. carried_over says what the months
     before left in the category, so budgeted plus carried_over is what the month had
-    to spend: a category can be over its budget and still have something left. For
+    to spend: a category can be over its budget and still have something left.
+    Categories that pay a credit card are left out, as paying one is not spending. For
     what is still available in each category use get_category_balances; for the
     month's totals, get_monthly_summary; for the months before, get_spending_trends.
     One YNAB request; changes nothing.
@@ -245,11 +247,14 @@ async def get_spending_trends(
     Use it for "is my grocery spending going up?" or to compare months. months_count
     counts back from the current month, included: the default 3 gives this month and
     the two before it, and the current one is still partial. A plan younger than that
-    gives the months it holds. The result maps each category name to its spending
-    month by month, oldest first, as a positive number in currency units. For a
-    single month use get_category_balances or get_budget_vs_actual; for the months
-    ahead, forecast_balance. One YNAB request for the list of months, then one per
-    month, so a year of months costs twelve requests; changes nothing.
+    gives the months it holds. The result maps each category's name to its spending,
+    oldest month first, in currency units, net of any refund so a month refunded more
+    than it spent shows a negative amount. Two categories sharing a name are each
+    labelled "Group › Name" instead, so their spending is not merged. Categories that
+    pay a credit card are left out, as paying one is not spending. For a single month
+    use get_category_balances or get_budget_vs_actual; for the months ahead,
+    forecast_balance. One YNAB request for the list of months, then one per month, so a
+    year of months costs twelve requests; changes nothing.
 
     Args:
         plan_id: YNAB plan id or 'last-used'.
