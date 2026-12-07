@@ -93,6 +93,13 @@ def test_a_closed_account_counts_while_it_had_a_balance() -> None:
     assert recent.accounts == ["Checking"]
 
 
+def test_an_account_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """An account name listed in the trend could forge a line beyond the one it names."""
+    accounts = [{**_account("checking", "checking", 100.0), "name": "Main\nchecking"}]
+    answer = networth.trend(accounts, [], TODAY, 1)
+    assert answer.accounts == ["Main checking"]
+
+
 def test_deleted_transactions_and_unknown_accounts_change_nothing() -> None:
     """A deleted transaction, and one of an account deleted since, leave the balances alone.
 

@@ -77,6 +77,14 @@ def test_bank_text_in_a_name_is_made_safe_to_show() -> None:
     assert payee.name == "Rent - forged line"
 
 
+def test_the_merchant_a_forged_label_normalises_to_is_also_made_safe_to_show() -> None:
+    """Merchant is derived from the label, but must not bypass the same sanitiser."""
+    forged = [{"id": "p-x", "name": "Rent\n- forged line", "deleted": False}]
+    [payee] = payees.listing(forged, []).payees
+    assert "\n" not in payee.merchant
+    assert payee.merchant == "RENT - FORGED LINE"
+
+
 def test_a_search_matches_the_label_or_the_merchant_whatever_the_case() -> None:
     """Searching for a shop finds every label of it, however the bank wrote it."""
     found = payees.listing(_PAYEES, _TRANSACTIONS, search="market fresh")

@@ -16,6 +16,7 @@ from typing import Any
 
 from avenir_mcp import YNAB_API_VERSION, client
 from avenir_mcp.app import mcp
+from avenir_mcp.text import untrusted
 
 _INTERNAL_GROUP = "Internal Master Category"
 
@@ -111,7 +112,11 @@ async def plans() -> str:
     """
     return _dump(
         [
-            {"plan_id": b["id"], "name": b["name"], "last_modified_on": b.get("last_modified_on")}
+            {
+                "plan_id": b["id"],
+                "name": untrusted(b["name"]),
+                "last_modified_on": b.get("last_modified_on"),
+            }
             for b in await client.get_plans()
         ]
     )
@@ -136,7 +141,9 @@ async def categories(plan_id: str) -> str:
     for cat in await client.get_categories(plan_id):
         group = cat.get("category_group_name", "")
         if group != _INTERNAL_GROUP:
-            groups[group].append({"category_id": cat["id"], "name": cat["name"]})
+            groups[untrusted(group)].append(
+                {"category_id": cat["id"], "name": untrusted(cat["name"])}
+            )
     return _dump([{"group": group, "categories": cats} for group, cats in groups.items()])
 
 
@@ -159,7 +166,7 @@ async def accounts(plan_id: str) -> str:
         [
             {
                 "account_id": a["id"],
-                "name": a["name"],
+                "name": untrusted(a["name"]),
                 "type": a["type"],
                 "on_budget": a["on_budget"],
                 "balance": a["balance"],

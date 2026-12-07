@@ -127,7 +127,9 @@ def find(
     planned = frozenset(
         (_merchant(item), item["amount"] < 0) for item in scheduled if not item.get("deleted")
     )
-    category_of = _categories(transactions, set(months), {c["id"]: c["name"] for c in categories})
+    category_of = _categories(
+        transactions, set(months), {c["id"]: untrusted(c["name"]) for c in categories}
+    )
     found = []
     for r in forecast.recurring(transactions, today):
         # The only amount this bound tells apart is zero, which is money neither in nor

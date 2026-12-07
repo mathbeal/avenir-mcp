@@ -19,6 +19,8 @@ from fastmcp.exceptions import ToolError
 import avenir_mcp
 from avenir_mcp import server, tools_budget, updates
 
+from .mcp_helpers import FLAT, FORGED
+
 # ---------------------------------------------------------------------------
 # FastMCP instance
 # ---------------------------------------------------------------------------
@@ -114,6 +116,14 @@ def test_list_budgets_keeps_what_an_agent_needs() -> None:
         {"id": "b1", "name": "Business", "first_month": "2026-01-01", "last_month": "2026-09-01"},
         {"id": "b2", "name": "Empty", "first_month": None, "last_month": None},
     ]
+
+
+def test_list_plans_makes_a_forged_name_safe_to_show() -> None:
+    """A plan name with a line break could forge a line beyond the one it names."""
+    budgets = [{"id": "b1", "name": FORGED, "first_month": None, "last_month": None}]
+    with patch("avenir_mcp.client.get_plans", new=AsyncMock(return_value=budgets)):
+        [result] = asyncio.run(tools_budget.list_plans())
+    assert result.name == FLAT
 
 
 # ---------------------------------------------------------------------------
@@ -277,6 +287,14 @@ def test_list_category_groups_delegates_to_client() -> None:
     assert [g.model_dump() for g in result] == groups
 
 
+def test_list_category_groups_makes_a_forged_name_safe_to_show() -> None:
+    """A group name with a line break could forge a line beyond the one it names."""
+    groups = [{"id": "g1", "name": FORGED}]
+    with patch("avenir_mcp.client.get_category_groups", new=AsyncMock(return_value=groups)):
+        [result] = asyncio.run(tools_budget.list_category_groups("b1"))
+    assert result.name == FLAT
+
+
 # ---------------------------------------------------------------------------
 # set_category_budget / list_accounts
 # ---------------------------------------------------------------------------
@@ -303,6 +321,27 @@ def test_list_accounts_delegates_to_client() -> None:
     mock_fn.assert_called_once_with("b1")
     assert [a.model_dump() for a in result] == accounts
     assert result[0].on_budget is False
+
+
+def test_list_accounts_makes_a_forged_name_safe_to_show() -> None:
+    """An account name with a line break could forge a line beyond the one it names."""
+    accounts = [
+        {
+            "uncleared_balance": 0.0,
+            "cleared_balance": 0.0,
+            "balance": 0.0,
+            "closed": False,
+            "on_budget": True,
+            "type": "checking",
+            "name": FORGED,
+            "id": "a1",
+            "bank_link": "none",
+            "last_reconciled": None,
+        }
+    ]
+    with patch("avenir_mcp.client.get_accounts", new=AsyncMock(return_value=accounts)):
+        [result] = asyncio.run(tools_budget.list_accounts("b1"))
+    assert result.name == FLAT
 
 
 def test_approve_transactions_delegates_to_client() -> None:
