@@ -587,7 +587,7 @@ async def create_category(plan_id: str, category_group_id: str, name: str) -> di
     Returns:
         The created category dict from the YNAB API response.
     """
-    logger.info("Creating a category in group %s", category_group_id)
+    logger.info("Creating a category in group %s", _checked_segment(category_group_id))
     body = {"category": {"name": name, "category_group_id": category_group_id}}
     data = await _post(f"/plans/{plan_id}/categories", body)
     return data["data"]["category"]  # type: ignore[no-any-return]
@@ -789,7 +789,9 @@ async def create_transactions(
         tx.update({key: item[key] for key in _OPTIONAL_TX_FIELDS if item.get(key)})
         tx.update({"cleared": "cleared", "approved": approved})
         transactions.append(tx)
-    logger.info("Creating %d transactions on account %s", len(transactions), account_id)
+    logger.info(
+        "Creating %d transactions on account %s", len(transactions), _checked_segment(account_id)
+    )
     data = await _post(f"/plans/{plan_id}/transactions", {"transactions": transactions})
     payload = data["data"]
     return {
@@ -856,7 +858,9 @@ async def split_transaction(plan_id: str, tx_id: str, lines: list[dict[str, Any]
         if line.get("memo"):
             sub["memo"] = line["memo"]
         subtransactions.append(sub)
-    logger.info("Splitting transaction %s into %d lines", tx_id, len(subtransactions))
+    logger.info(
+        "Splitting transaction %s into %d lines", _checked_segment(tx_id), len(subtransactions)
+    )
     body = {
         "transactions": [{"id": tx_id, "category_id": None, "subtransactions": subtransactions}]
     }
