@@ -65,7 +65,7 @@ def line_fields(tx: dict[str, Any]) -> dict[str, Any]:
         "amount": milliunit_to_amount(tx["amount"]),
         "payee": untrusted(tx.get("payee_name")),
         "memo": untrusted(tx["memo"]) if tx.get("memo") else None,
-        "account": tx.get("account_name") or "",
+        "account": untrusted(tx.get("account_name")),
     }
 
 
@@ -370,7 +370,9 @@ def prepare(  # pylint: disable=too-many-arguments
             if cursor
             else [
                 CategoryChoice(
-                    category_id=c["id"], name=c["name"], group=c.get("category_group_name", "")
+                    category_id=c["id"],
+                    name=untrusted(c["name"]),
+                    group=untrusted(c.get("category_group_name", "")),
                 )
                 for c in categories
                 if not c.get("deleted") and c["id"] not in uncategorized

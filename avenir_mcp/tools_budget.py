@@ -16,6 +16,7 @@ from avenir_mcp import analytics, app, client, forecast, schedule, search
 from avenir_mcp.amounts import Amount
 from avenir_mcp.app import WRITE_TAG, check_month, mcp, set_read_only_wording
 from avenir_mcp.model import Model
+from avenir_mcp.text import untrusted
 
 MAX_TREND_MONTHS = 24
 """Two years: one YNAB request per month, well within the hourly limit."""
@@ -108,7 +109,7 @@ async def list_plans() -> list[PlanSummary]:
     return [
         PlanSummary(
             id=budget["id"],
-            name=budget["name"],
+            name=untrusted(budget["name"]),
             first_month=budget.get("first_month"),
             last_month=budget.get("last_month"),
         )
@@ -302,7 +303,10 @@ async def list_category_groups(plan_id: str) -> list[CategoryGroup]:
         The groups' ids and names.
     """
     logger.info("Tool called: list_category_groups(plan_id=%r)", plan_id)
-    return [CategoryGroup(**group) for group in await client.get_category_groups(plan_id)]
+    return [
+        CategoryGroup(id=group["id"], name=untrusted(group["name"]))
+        for group in await client.get_category_groups(plan_id)
+    ]
 
 
 @mcp.tool(
@@ -333,7 +337,10 @@ async def list_accounts(plan_id: str) -> list[Account]:
         The accounts not deleted, with their balances.
     """
     logger.info("Tool called: list_accounts(plan_id=%r)", plan_id)
-    return [Account(**account) for account in await client.get_accounts(plan_id)]
+    return [
+        Account(**{**account, "name": untrusted(account["name"])})
+        for account in await client.get_accounts(plan_id)
+    ]
 
 
 @mcp.tool(
