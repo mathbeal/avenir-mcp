@@ -50,6 +50,10 @@ reason = "YNAB creates a payee with the first transaction that names it."
 status = "excluded"
 reason = "list_payees gives every payee of the plan in the same single request."
 
+[operations.deletePayee]
+status = "planned"
+reason = "Merge a duplicate payee into another: rename_payee only renames, and refuses a name another payee already has."
+
 [operations.getPayeeLocations]
 status = "excluded"
 reason = "Where a payment was made: personal data that no task needs."

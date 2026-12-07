@@ -1,5 +1,5 @@
 {
- "version": "1.91.0",
+ "version": "1.95.0",
  "operations": [
   {
    "id": "getPlans",
@@ -165,6 +165,7 @@
    "method": "POST",
    "path": "/plans/{plan_id}/payees",
    "rules": [
+    "PostPayee.name: It must not match another payee's name, ignoring case, or start with \"Transfer : \", \"Starting Balance\", \"Manual Balance Adjustment\" or \"Reconciliation Balance Adjustment\".",
     "PostPayee.name: maxLength 500"
    ]
   },
@@ -178,8 +179,17 @@
    "method": "PATCH",
    "path": "/plans/{plan_id}/payees/{payee_id}",
    "rules": [
+    "SavePayee.default_category_id: It must be Ready to Assign or a visible category that is not a credit card payment category.",
+    "SavePayee.hidden: Transfer payees cannot be hidden.",
+    "SavePayee.name: It must not match another payee's name, ignoring case, or start with \"Transfer : \", \"Starting Balance\", \"Manual Balance Adjustment\" or \"Reconciliation Balance Adjustment\".",
+    "SavePayee.name: Transfer payees cannot be renamed.",
     "SavePayee.name: maxLength 500"
    ]
+  },
+  {
+   "id": "deletePayee",
+   "method": "DELETE",
+   "path": "/plans/{plan_id}/payees/{payee_id}"
   },
   {
    "id": "getPayeeLocationsByPayee",

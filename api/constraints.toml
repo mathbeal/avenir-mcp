@@ -99,6 +99,32 @@ status = "tested"
 tests = ["tests/test_targets.py::test_what_card_and_loan_categories_do_not_take_is_refused_first"]
 
 [[rule]]
+rule = "SavePayee.default_category_id: It must be Ready to Assign or a visible category that is not a credit card payment category."
+status = "not-applicable"
+reason = "rename_payee sends only the new name; it never sets a payee's default_category_id."
+
+[[rule]]
+rule = "SavePayee.hidden: Transfer payees cannot be hidden."
+status = "not-applicable"
+reason = "rename_payee sends only the new name; it never sets a payee's hidden flag."
+
+[[rule]]
+rule = "SavePayee.name: It must not match another payee's name, ignoring case, or start with \"Transfer : \", \"Starting Balance\", \"Manual Balance Adjustment\" or \"Reconciliation Balance Adjustment\"."
+status = "tested"
+tests = [
+  "tests/test_payees.py::test_what_ynab_or_the_user_could_not_make_sense_of_is_refused",
+  "tests/test_protocol_payees.py::test_what_ynab_or_the_user_could_not_use_is_refused_before_asking",
+]
+
+[[rule]]
+rule = "SavePayee.name: Transfer payees cannot be renamed."
+status = "tested"
+tests = [
+  "tests/test_payees.py::test_what_ynab_or_the_user_could_not_make_sense_of_is_refused",
+  "tests/test_protocol_payees.py::test_what_ynab_or_the_user_could_not_use_is_refused_before_asking",
+]
+
+[[rule]]
 rule = "SavePayee.name: maxLength 500"
 status = "tested"
 tests = [
