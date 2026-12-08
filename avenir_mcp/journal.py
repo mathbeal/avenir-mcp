@@ -100,13 +100,30 @@ class Journal:
         self._path = path
 
     def _open(self) -> int:
-        """Open the journal for append, creating it readable by its owner only.
+        """Open the journal for append, readable by its owner only, never through a symlink.
+
+        A file or folder left more open by an earlier run, or by something else writing
+        to the same path, is tightened on every call: the mode passed to os.open only
+        takes effect when the file is created, so an existing one is chmod'd explicitly.
+        A symlink at the path is refused rather than followed, so nothing else the path
+        could be made to point to is read or written.
 
         Returns:
             The file descriptor, not yet closed.
+
+        Raises:
+            OSError: If the path is a symlink, or the file or its folder cannot be
+                opened.
         """
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        return os.open(self._path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+        os.chmod(self._path.parent, 0o700)
+        descriptor = os.open(
+            self._path,
+            os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0),
+            0o600,
+        )
+        os.fchmod(descriptor, 0o600)
+        return descriptor
 
     def check_writable(self) -> None:
         """Check that the journal can be appended to, before a write only it can undo.

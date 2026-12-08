@@ -15,6 +15,7 @@ import sys
 from datetime import UTC, datetime
 from typing import Any
 
+import fastmcp
 from pydantic import SecretStr
 
 from avenir_mcp import (  # noqa: F401  pylint: disable=unused-import
@@ -106,7 +107,8 @@ def main(argv: list[str] | None = None) -> None:
 
     Unless switched off (AVENIR_MCP_NO_UPDATE_CHECK=1, DO_NOT_TRACK=1 or a CI run),
     the server asks PyPI at most once a day whether a newer release exists, and says
-    so in its instructions and as a warning in its logs (see updates).
+    so in its instructions and as a warning in its logs (see updates). The same
+    switch also turns off FastMCP's own, separate check for its own newer release.
 
     The HTTP address comes from AVENIR_MCP_HOST and AVENIR_MCP_PORT and defaults to
     127.0.0.1:8103, so the server is never reachable from the network by accident.
@@ -126,6 +128,10 @@ def main(argv: list[str] | None = None) -> None:
     )
     writes = os.getenv("AVENIR_MCP_WRITE") == "1"
     configure(enable_writes=writes)
+    if updates.off(os.environ):
+        # FastMCP checks PyPI for its own release on the same start-up, through a
+        # setting avenir-mcp's opt-out does not reach on its own.
+        fastmcp.settings.check_for_updates = "off"
     update = updates.check(os.environ, __version__, datetime.now(UTC))
     if update:
         logger.warning("%s", update)
