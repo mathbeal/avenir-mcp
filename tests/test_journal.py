@@ -76,6 +76,39 @@ def test_journal_file_is_private_and_holds_no_amounts_or_names(tmp_path: Path) -
     assert "amount" not in text and "payee" not in text
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permissions; Windows uses ACLs")
+def test_a_journal_left_world_readable_is_tightened_on_the_next_write(tmp_path: Path) -> None:
+    """A file from a run that predates this tightening is still made owner-only."""
+    path = tmp_path / "journal.jsonl"
+    path.touch()
+    path.chmod(0o644)
+    journal.Journal(path).record("b1", "categorize", _MOVES)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permissions; Windows uses ACLs")
+def test_a_journal_directory_left_world_readable_is_tightened_on_the_next_write(
+    tmp_path: Path,
+) -> None:
+    """The folder holding the journal is also made accessible to its owner only."""
+    folder = tmp_path / "state"
+    folder.mkdir(mode=0o755)
+    journal.Journal(folder / "journal.jsonl").record("b1", "categorize", _MOVES)
+    assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permissions; Windows uses ACLs")
+def test_a_symlink_at_the_journal_path_is_refused(tmp_path: Path) -> None:
+    """A symlink planted at the journal's path is never followed and never written to."""
+    target = tmp_path / "elsewhere.txt"
+    target.write_text("untouched", encoding="utf-8")
+    link = tmp_path / "journal.jsonl"
+    link.symlink_to(target)
+    with pytest.raises(RuntimeError, match="cannot be undone"):
+        journal.Journal(link).record("b1", "categorize", _MOVES)
+    assert target.read_text(encoding="utf-8") == "untouched"
+
+
 def test_a_budget_change_keeps_its_amounts_and_nothing_about_transactions(tmp_path: Path) -> None:
     """A budget line holds the amounts assigned before and after, which undo restores; no payee."""
     path = tmp_path / "journal.jsonl"

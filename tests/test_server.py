@@ -12,6 +12,7 @@ from types import ModuleType
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+import fastmcp
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
@@ -419,3 +420,36 @@ def test_main_leaves_the_instructions_alone_when_up_to_date(
     with patch.object(updates, "check", return_value=None), patch.object(server.mcp, "run"):
         server.main([])
     assert server.mcp.instructions == guide
+
+
+def test_main_turns_off_fastmcps_own_update_check_with_the_same_opt_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """AVENIR_MCP_NO_UPDATE_CHECK=1 also stops FastMCP's unrelated PyPI request."""
+    monkeypatch.delenv("AVENIR_MCP_TRANSPORT", raising=False)
+    monkeypatch.setenv("AVENIR_MCP_NO_UPDATE_CHECK", "1")
+    previous = fastmcp.settings.check_for_updates
+    try:
+        with patch.object(server.mcp, "run"):
+            server.main([])
+        assert fastmcp.settings.check_for_updates == "off"
+    finally:
+        fastmcp.settings.check_for_updates = previous
+
+
+def test_main_leaves_fastmcps_own_check_alone_without_the_opt_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without the opt-out, only avenir-mcp's own check runs; FastMCP's setting is untouched."""
+    monkeypatch.delenv("AVENIR_MCP_TRANSPORT", raising=False)
+    monkeypatch.delenv("AVENIR_MCP_NO_UPDATE_CHECK", raising=False)
+    monkeypatch.delenv("DO_NOT_TRACK", raising=False)
+    monkeypatch.delenv("CI", raising=False)
+    previous = fastmcp.settings.check_for_updates
+    fastmcp.settings.check_for_updates = "stable"
+    try:
+        with patch.object(updates, "check", return_value=None), patch.object(server.mcp, "run"):
+            server.main([])
+        assert fastmcp.settings.check_for_updates == "stable"
+    finally:
+        fastmcp.settings.check_for_updates = previous
