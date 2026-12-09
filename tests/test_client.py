@@ -110,7 +110,7 @@ def test_get_budgets_returns_list() -> None:
 
 
 def test_get_categories_flattens_groups() -> None:
-    """get_categories should return a flat list of non-hidden categories."""
+    """get_categories should return a flat list of every category, hidden ones included."""
     payload = {
         "data": {
             "category_groups": [
@@ -134,9 +134,10 @@ def test_get_categories_flattens_groups() -> None:
     with patch("httpx.AsyncClient", return_value=ctx):
         with patch.dict("os.environ", {"YNAB_API_KEY": "tok"}):
             result = asyncio.run(client.get_categories("last-used"))
-    assert len(result) == 2
+    assert len(result) == 3
     assert result[0]["id"] == "c1"
-    assert result[1]["id"] == "c3"
+    assert result[1]["id"] == "c2"
+    assert result[2]["id"] == "c3"
 
 
 # ---------------------------------------------------------------------------

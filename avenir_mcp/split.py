@@ -18,7 +18,7 @@ from avenir_mcp.amounts import Amount, format_amount
 from avenir_mcp.client import amount_to_milliunit, milliunit_to_amount
 from avenir_mcp.model import Model
 from avenir_mcp.text import MAX_MEMO, YnabText, untrusted
-from avenir_mcp.triage import CARD_CATEGORY, card_payments, internal_uncategorized
+from avenir_mcp.triage import CARD_CATEGORY, card_payments, category_label, internal_uncategorized
 
 
 class SplitLine(Model):
@@ -206,7 +206,7 @@ def plan_split(  # pylint: disable=too-many-arguments,too-many-positional-argume
             "use a transaction_id returned by suggest_categories."
         )
     _check_transaction(tx, off_budget)
-    names = {c["id"]: c["name"] for c in categories}
+    names = {c["id"]: category_label(c) for c in categories}
     refused = (internal_uncategorized(categories), card_payments(categories))
     _check_lines(tx, names, refused, lines, currency_format)
     current = tx.get("category_id")
