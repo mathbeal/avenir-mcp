@@ -29,7 +29,7 @@ class BudgetUsage(Model):
     """What the months before left available in the category when this one started; zero
     when the category started the month on nothing."""
     actual: float
-    """Amount spent this month, as a positive number."""
+    """Net amount spent this month: negative when refunds exceeded spending."""
     balance: float
     """What is left: budgeted minus spent, plus what was carried over; negative when overspent."""
     utilization_pct: float
@@ -47,7 +47,8 @@ def budget_vs_actual(
             each containing ``budgeted`` and ``activity`` in milliunits.
 
     Returns:
-        One usage per usable category, amounts in currency units.
+        One usage per usable category, amounts in currency units; categories that pay a
+        credit card are left out, as paying one is not spending.
 
     Examples:
         >>> cat = {"id": "c1", "name": "Rent", "budgeted": 500000,
@@ -56,12 +57,12 @@ def budget_vs_actual(
         80.0
     """
     results: list[BudgetUsage] = []
-    for cat in filter(_usable, month_categories):
+    for cat in filter(_counts_as_spending, month_categories):
         budgeted_mu = cat.get("budgeted", 0)
         activity_mu = cat.get("activity", 0)
         balance_mu = cat.get("balance", 0)
         budgeted = client.milliunit_to_amount(budgeted_mu)
-        actual = client.milliunit_to_amount(abs(activity_mu))
+        actual = client.milliunit_to_amount(-activity_mu)
         balance = client.milliunit_to_amount(balance_mu)
         # YNAB's balance is what the months before left, plus this month's budget and
         # activity: what is left of that sum is what they carried over.
@@ -93,7 +94,36 @@ class MonthSpending(Model):
     month: str
     """First day of the month, YYYY-MM-01."""
     amount: float
-    """Amount spent, as a positive number in currency units."""
+    """Net amount spent, in currency units; negative when refunds exceeded spending."""
+
+
+def _trend_labels(months_data: list[tuple[str, list[dict[str, Any]]]]) -> dict[str, str]:
+    """Give each usable category's id the label its spending is reported under.
+
+    Two different categories can share a name (e.g. "Other" in two groups); each then
+    gets "Group › Name" instead, so their spending is not merged into one series.
+
+    Args:
+        months_data: The same ``(month_label, month_categories)`` pairs as :func:`spending_trends`.
+
+    Returns:
+        Each category id's label, built from every month it appears in.
+    """
+    cats_by_id: dict[str, tuple[str, str]] = {}
+    for _, categories in months_data:
+        for cat in filter(_counts_as_spending, categories):
+            name = cat.get("name")
+            if name:
+                cats_by_id[cat.get("id", "")] = (name, cat.get("category_group_name", ""))
+
+    ids_by_name: dict[str, set[str]] = {}
+    for cat_id, (name, _) in cats_by_id.items():
+        ids_by_name.setdefault(name, set()).add(cat_id)
+
+    return {
+        cat_id: f"{group} › {name}" if len(ids_by_name[name]) > 1 and group else name
+        for cat_id, (name, group) in cats_by_id.items()
+    }
 
 
 def spending_trends(
@@ -108,24 +138,28 @@ def spending_trends(
             :func:`client.get_month_categories`.
 
     Returns:
-        Dict mapping category name to its spending, month by month in chronological
-        order.
+        Dict mapping each category's label to its spending, month by month in
+        chronological order. The label is the category's name, except when another
+        category elsewhere shares it: then it is "Group › Name". Categories that pay a
+        credit card are left out, as paying one is not spending.
 
     Examples:
         >>> cats = [{"id": "c1", "name": "AWS", "budgeted": 0, "activity": -100000, "balance": 0}]
         >>> spending_trends([("2026-01-01", cats)])["AWS"]
         [MonthSpending(month='2026-01-01', amount=100.0)]
     """
+    labels = _trend_labels(months_data)
     trends: dict[str, list[MonthSpending]] = {}
     for month_label, categories in months_data:
-        for cat in filter(_usable, categories):
+        for cat in filter(_counts_as_spending, categories):
             name = cat.get("name")
             if not name:
                 continue
-            amount = client.milliunit_to_amount(abs(cat.get("activity", 0)))
-            if name not in trends:
-                trends[name] = []
-            trends[name].append(MonthSpending(month=month_label, amount=amount))
+            amount = client.milliunit_to_amount(-cat.get("activity", 0))
+            label = labels[cat.get("id", "")]
+            if label not in trends:
+                trends[label] = []
+            trends[label].append(MonthSpending(month=month_label, amount=amount))
     return trends
 
 
@@ -184,6 +218,7 @@ def top_payees(
 
 
 _INTERNAL_GROUP = "Internal Master Category"
+_CARD_GROUP = "Credit Card Payments"
 
 
 class Overspent(Model):
@@ -249,6 +284,19 @@ def _usable(cat: dict[str, Any]) -> bool:
         and not cat.get("deleted")
         and cat.get("category_group_name") != _INTERNAL_GROUP
     )
+
+
+def _counts_as_spending(cat: dict[str, Any]) -> bool:
+    """Tell whether a category's activity is the user's spending.
+
+    Args:
+        cat: A YNAB category.
+
+    Returns:
+        True when usable and not one of the categories that pay a credit card: paying
+        one moves money between envelopes, it is not an expense.
+    """
+    return _usable(cat) and cat.get("category_group_name") != _CARD_GROUP
 
 
 def month_overview(month: dict[str, Any]) -> MonthOverview:
