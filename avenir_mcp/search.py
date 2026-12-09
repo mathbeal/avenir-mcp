@@ -16,6 +16,7 @@ from typing import Any
 from avenir_mcp.classifier import normalize_payee
 from avenir_mcp.client import amount_to_milliunit
 from avenir_mcp.model import Model
+from avenir_mcp.text import untrusted
 from avenir_mcp.triage import Line, line_fields
 
 MAX_DAYS = 366
@@ -93,9 +94,10 @@ def _categorisation(tx: dict[str, Any], labels: dict[str, str]) -> dict[str, Any
         category, split, cleared and approved.
     """
     split = any(not sub.get("deleted") for sub in tx.get("subtransactions") or [])
-    category = tx.get("category_id")
+    category_id = tx.get("category_id")
+    name = None if split or not category_id else labels.get(category_id)
     return {
-        "category": None if split or not category else labels.get(category),
+        "category": untrusted(name) if name is not None else None,
         "split": split,
         "cleared": tx.get("cleared", "uncleared"),
         "approved": bool(tx.get("approved")),

@@ -290,6 +290,22 @@ def test_a_category_in_no_group_is_offered_with_an_empty_group() -> None:
     assert [(c.category_id, c.group) for c in page.categories] == [("c-loose", "")]
 
 
+def test_an_account_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """The account a pending transaction sits on is untrusted text too: one line."""
+    item = triage.prepare([_tx("p1", "SHOP", account_name="Main\nchecking")], _CATEGORIES).items[0]
+    assert item.account == "Main checking"
+
+
+def test_a_category_name_and_group_with_a_line_break_are_made_safe_to_show() -> None:
+    """The categories offered to the agent are made safe like every other field."""
+    forged: list[dict[str, Any]] = [
+        {"id": "c-x", "name": "Shop\ning", "category_group_name": "Every\nday", "deleted": False}
+    ]
+    page = triage.prepare([_tx("p1", "SHOP")], forged)
+    [choice] = page.categories
+    assert (choice.name, choice.group) == ("Shop ing", "Every day")
+
+
 def test_a_transaction_of_nothing_is_not_money_out() -> None:
     """0.00 goes with the money coming in, when it is learnt and when it is read."""
     learnt = [_tx(f"h{i}", "ADJUSTMENT", "c-fun", amount=0) for i in range(3)]

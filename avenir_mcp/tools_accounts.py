@@ -427,7 +427,7 @@ async def forecast_balance(  # pylint: disable=too-many-arguments,too-many-posit
     ) + " This rests on the assumptions listed: check them with the user."
     return ForecastResult(
         message=message,
-        accounts=[a["name"] for a in chosen],
+        accounts=[untrusted(a["name"]) for a in chosen],
         start_balance=start,
         assumptions=ForecastAssumptions(
             recurring=charges,

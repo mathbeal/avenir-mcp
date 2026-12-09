@@ -136,6 +136,17 @@ def test_an_occurrence_says_what_it_is_and_shows_bank_text_safely() -> None:
     }
 
 
+def test_an_account_or_category_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """The account and category a schedule sits on could forge a line beyond their own."""
+    forged_accounts = {"acc": "Checking\nForged"}
+    forged_categories = {"c-rent": "Rent\nForged"}
+    item = _sched("2026-01-03", "2026-10-03", "never")
+    found = schedule.occurrences(
+        [item], forged_accounts, forged_categories, date(2026, 10, 1), date(2026, 10, 31)
+    )
+    assert (found[0].account, found[0].category) == ("Checking Forged", "Rent Forged")
+
+
 def test_a_transfer_and_a_split_say_so() -> None:
     """A transfer names no category; a split one is marked Split."""
     transfer = _sched(
