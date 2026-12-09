@@ -216,6 +216,60 @@ def test_a_mismatched_split_shows_the_two_totals_at_the_currencys_own_precision(
     assert "The lines add up to -1.231, the transaction is -1.234" in result.content[0].text
 
 
+_TARGET_CATS = [{"id": "c-hol", "name": "Holidays", "goal_type": None, "goal_target": None}]
+
+
+def test_a_target_amount_the_currency_cannot_hold_is_refused() -> None:
+    """A target of a thousandth of a euro is refused, not silently rounded away."""
+    with (
+        patch("avenir_mcp.client.get_categories", AsyncMock(return_value=_TARGET_CATS)),
+        _currency(EUR),
+    ):
+        result = call(
+            "set_category_target", {"plan_id": "b1", "category_id": "c-hol", "amount": 45.004}
+        )
+    assert result.is_error
+    assert "decimal digit" in result.content[0].text
+
+
+def test_a_target_amount_the_currency_holds_is_shown_at_its_own_precision() -> None:
+    """A three-decimal currency (e.g. the Bahraini dinar) shows three decimals, not two."""
+    with (
+        patch("avenir_mcp.client.get_categories", AsyncMock(return_value=_TARGET_CATS)),
+        _currency(BHD),
+    ):
+        preview = call(
+            "set_category_target", {"plan_id": "b1", "category_id": "c-hol", "amount": 45.004}
+        ).structured_content
+    assert (preview["before"], preview["after"]) == ("no target", "45.004 each month")
+
+
+_TARGET_SET_CAT = [
+    {
+        "id": "c-car",
+        "name": "Car",
+        "goal_type": "NEED",
+        "goal_cadence": 1,
+        "goal_cadence_frequency": None,
+        "goal_target": 45004,
+        "goal_target_date": None,
+    }
+]
+
+
+def test_the_same_target_at_its_own_precision_is_unchanged() -> None:
+    """45.004 again, read at three decimals, is the same target: at two it would look new."""
+    with (
+        patch("avenir_mcp.client.get_categories", AsyncMock(return_value=_TARGET_SET_CAT)),
+        _currency(BHD),
+    ):
+        preview = call(
+            "set_category_target", {"plan_id": "b1", "category_id": "c-car", "amount": 45.004}
+        ).structured_content
+    assert preview["status"] == "nothing_to_do"
+    assert (preview["before"], preview["after"]) == ("45.004 each month", "45.004 each month")
+
+
 def test_a_split_line_the_currency_cannot_hold_is_refused() -> None:
     """A split line of a thousandth of a euro is refused, not silently rounded away."""
     with (
