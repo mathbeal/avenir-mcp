@@ -56,6 +56,35 @@ Otherwise, import a file from your bank or enter transactions by hand. avenir-mc
 same either way: it reads YNAB, never your bank.
 </Aside>
 
+## On Windows
+
+These are the differences that following this page on Windows 11 turned up, with
+PowerShell 7.7, Windows PowerShell 5.1, uv 0.12.9 and Claude Code 2.1.333. The VS Code
+configuration was validated against VS Code 1.149.1.
+
+| | Where it is on Windows |
+|---|---|
+| Claude Desktop configuration | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Claude Code configuration | `%USERPROFILE%\.claude.json` |
+| Cursor configuration | `%USERPROFILE%\.cursor\mcp.json` |
+| avenir-mcp's journal | `%USERPROFILE%\.local\state\avenir-mcp\journal.jsonl` |
+
+**PowerShell is not bash.** A trailing `\` continues a line in bash; PowerShell continues
+with a backtick, and reads a line that starts with `--env` as an expression. The Claude
+Code commands below therefore have a one-line PowerShell form. In that form, set the
+environment with `--env=NAME=value`: under PowerShell, the space-separated
+`--env NAME=value` makes Claude Code 2.1.333 answer
+`error: missing required argument 'commandOrUrl'`. The same command run from `cmd.exe`
+accepts the space-separated form.
+
+Two other things are normal on Windows:
+
+- The first `claude mcp list` may say `! Connected · tools fetch failed — Request timed
+  out` while uvx prepares its environment. Run it again: the second answer is
+  `✔ Connected`.
+- `uvx avenir-mcp` prints a FastMCP banner on stderr before it waits. avenir-mcp still
+  speaks MCP on stdout, so the banner is not an error.
+
 ## Install uv
 
 <Tabs syncKey="os">
@@ -213,9 +242,10 @@ it starts.
   </TabItem>
 </Tabs>
 
-The first run downloads avenir-mcp and Python: a few seconds to a minute. Then **nothing is
-printed and the command does not return** — that is expected: avenir-mcp waits for a client
-to talk to it. Press **Ctrl+C** to stop it.
+The first run downloads avenir-mcp and Python: a few seconds to a minute. FastMCP then
+prints its banner on stderr; avenir-mcp writes nothing else, and the command does not
+return — that is expected: it waits for a client to talk to it, on stdout. Press **Ctrl+C**
+to stop it.
 
 An error is printed instead? See [Troubleshooting](/avenir-mcp/project/troubleshooting/).
 
@@ -227,22 +257,28 @@ VS Code install it in one click, from the button at the top of their tab.
 
 <Tabs syncKey="client">
   <TabItem label="Claude Code">
-    In a terminal:
+    In a terminal, on macOS or Linux:
     ```bash
     claude mcp add avenir-mcp --scope user \
       --env YNAB_API_KEY=your-token \
       -- uvx avenir-mcp
     ```
 
+    On Windows, in PowerShell, on one line:
+    ```powershell
+    claude mcp add avenir-mcp --scope user --env=YNAB_API_KEY=your-token -- uvx avenir-mcp
+    ```
+
     | Part | Meaning |
     |---|---|
     | `claude mcp add avenir-mcp` | register an MCP server named `avenir-mcp` |
     | `--scope user` | for all your projects; leave it out to register it for the current folder only |
-    | `--env YNAB_API_KEY=…` | the environment avenir-mcp starts with |
+    | `--env YNAB_API_KEY=…` (bash), `--env=YNAB_API_KEY=…` (PowerShell) | the environment avenir-mcp starts with |
     | `--` | what follows is the command that starts the server |
     | `uvx avenir-mcp` | that command |
 
-    Claude Code keeps this, token included, in `~/.claude.json`, readable by you only.
+    Claude Code keeps this, token included, in `~/.claude.json`
+    (`%USERPROFILE%\.claude.json` on Windows), readable by you only.
   </TabItem>
   <TabItem label="Claude Desktop">
     **The extension** is the short way, and the one with no terminal:
@@ -278,8 +314,8 @@ VS Code install it in one click, from the button at the top of their tab.
     2. Open **Cursor Settings → MCP**, replace `your-token` with the token you copied,
        and check that `avenir-mcp` is switched on.
 
-    Or by hand: create or open `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json`
-    in a project, and add:
+    Or by hand: create or open `~/.cursor/mcp.json` (all projects; on Windows,
+    `%USERPROFILE%\.cursor\mcp.json`) or `.cursor/mcp.json` in a project, and add:
     ```json
     {
       "mcpServers": {
@@ -438,13 +474,18 @@ accounts, add `AVENIR_MCP_WRITE=1` to avenir-mcp's environment.
     extension sets the variable for you, so there is nothing to type.
   </TabItem>
   <TabItem label="Claude Code">
-    Remove avenir-mcp and add it again with the extra variable:
+    Remove avenir-mcp and add it again with the extra variable. On macOS or Linux:
     ```bash
     claude mcp remove avenir-mcp --scope user
     claude mcp add avenir-mcp --scope user \
       --env YNAB_API_KEY=your-token \
       --env AVENIR_MCP_WRITE=1 \
       -- uvx avenir-mcp
+    ```
+    On Windows, in PowerShell:
+    ```powershell
+    claude mcp remove avenir-mcp --scope user
+    claude mcp add avenir-mcp --scope user --env=YNAB_API_KEY=your-token --env=AVENIR_MCP_WRITE=1 -- uvx avenir-mcp
     ```
   </TabItem>
   <TabItem label="JSON configurations">
@@ -487,7 +528,7 @@ Every change is shown to you before it is applied: see
 |---|---|
 | **Update** | `uvx` fetches new releases by itself from time to time; force it with `uvx --refresh avenir-mcp`. The Claude Desktop extension is updated by [downloading it](https://github.com/mathbeal/avenir-mcp/releases/latest/download/avenir-mcp.mcpb) again and dropping it on the **Settings → Extensions** screen, over the installed one |
 | **Remove** | `claude mcp remove avenir-mcp --scope user`, or delete the `avenir-mcp` entry from the client's configuration. The extension is removed from **Settings → Extensions**, token included |
-| **Clean up** | avenir-mcp's only file on your machine is its [journal](/avenir-mcp/concepts/journal/), in `~/.local/state/avenir-mcp/` |
+| **Clean up** | avenir-mcp's only file on your machine is its [journal](/avenir-mcp/concepts/journal/), in `~/.local/state/avenir-mcp/` (`%USERPROFILE%\.local\state\avenir-mcp\` on Windows) |
 | **Revoke the token** | YNAB → Account Settings → Developer Settings → **Revoke** next to the token |
 
 ## Next
