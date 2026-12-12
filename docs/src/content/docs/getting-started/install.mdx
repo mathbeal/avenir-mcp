@@ -72,18 +72,15 @@ configuration was validated against VS Code 1.149.1.
 **PowerShell is not bash.** A trailing `\` continues a line in bash; PowerShell continues
 with a backtick, and reads a line that starts with `--env` as an expression. The Claude
 Code commands below therefore have a one-line PowerShell form. In that form, set the
-environment with `--env=NAME=value`: under PowerShell, the space-separated
-`--env NAME=value` makes Claude Code 2.1.333 answer
-`error: missing required argument 'commandOrUrl'`. The same command run from `cmd.exe`
-accepts the space-separated form.
+environment with `--env=NAME=value`. When `claude` is started through a PowerShell script,
+as npm installs it, PowerShell drops the `--` before `uvx`; the space-separated
+`--env NAME=value` then takes `uvx avenir-mcp` as more variables, and Claude Code answers
+`error: missing required argument 'commandOrUrl'`. The `--env=NAME=value` form works
+with or without the `--`.
 
-Two other things are normal on Windows:
-
-- The first `claude mcp list` may say `! Connected · tools fetch failed — Request timed
-  out` while uvx prepares its environment. Run it again: the second answer is
-  `✔ Connected`.
-- `uvx avenir-mcp` prints a FastMCP banner on stderr before it waits. avenir-mcp still
-  speaks MCP on stdout, so the banner is not an error.
+The first `claude mcp list` on Windows may say `! Connected · tools fetch failed — Request
+timed out` while uvx prepares its environment. Run it again: the second answer is
+`✔ Connected`.
 
 ## Install uv
 
@@ -243,9 +240,9 @@ it starts.
 </Tabs>
 
 The first run downloads avenir-mcp and Python: a few seconds to a minute. FastMCP then
-prints its banner on stderr; avenir-mcp writes nothing else, and the command does not
-return — that is expected: it waits for a client to talk to it, on stdout. Press **Ctrl+C**
-to stop it.
+prints its banner on stderr, with a notice there when a newer avenir-mcp exists; nothing
+is written to stdout, and the command does not return — that is expected: it waits for a
+client to talk to it, on stdout. Press **Ctrl+C** to stop it.
 
 An error is printed instead? See [Troubleshooting](/avenir-mcp/project/troubleshooting/).
 
