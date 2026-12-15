@@ -81,6 +81,11 @@ uvx --from 'reuse[charset-normalizer]==6.2.0' reuse annotate --template avenir \
 A file that cannot hold a comment (Markdown, JSON, an image, a lock file) is
 covered by `REUSE.toml` instead.
 
+A commit that only reformats, renames or re-annotates files, touching no behaviour,
+goes in `.git-blame-ignore-revs` (its hash, one per line): `git blame` and GitHub's
+blame view then skip it and reach the author of the surrounding content instead. The
+annotate command above, run across many files at once, is exactly this case.
+
 [AGENTS.md](AGENTS.md) adds the rules specific to this project: secrets, untrusted text,
 tool descriptions written for an agent, pydantic models for structured data.
 
