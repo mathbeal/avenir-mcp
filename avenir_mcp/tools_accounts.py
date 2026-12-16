@@ -22,7 +22,7 @@ from avenir_mcp.classifier import normalize_payee
 from avenir_mcp.confirm import WriteStatus, gate, merged
 from avenir_mcp.model import Model
 from avenir_mcp.text import MAX_MEMO, MAX_PAYEE, YnabText, untrusted
-from avenir_mcp.triage import CARD_CATEGORY, card_payments
+from avenir_mcp.triage import CARD_CATEGORY, card_payments, category_label
 
 logger = logging.getLogger(__name__)
 
@@ -377,7 +377,7 @@ async def forecast_balance(  # pylint: disable=too-many-arguments,too-many-posit
     upcoming = schedule.occurrences(
         plans,
         {a["id"]: a["name"] for a in accounts},
-        {c["id"]: c["name"] for c in await client.get_categories(plan_id)},
+        {c["id"]: category_label(c) for c in await client.get_categories(plan_id)},
         now + timedelta(days=1),
         date(year, month, calendar.monthrange(year, month)[1]),
     )
@@ -586,7 +586,7 @@ async def create_transactions(  # pylint: disable=too-many-arguments,too-many-po
     if account_id not in accounts:
         raise ToolError(f"Account {account_id} is not in this plan: use an id from list_accounts.")
     listed = await client.get_categories(plan_id)
-    categories = {c["id"]: c["name"] for c in listed}
+    categories = {c["id"]: category_label(c) for c in listed}
     currency_format = await client.get_currency_format(plan_id)
     _check_new(transactions, categories, card_payments(listed), app.today(), currency_format)
     preview = [

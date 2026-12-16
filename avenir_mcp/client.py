@@ -351,7 +351,10 @@ async def get_currency_format(plan_id: str) -> dict[str, Any]:
 
 
 async def get_categories(plan_id: str) -> list[dict[str, Any]]:
-    """Return all non-hidden categories for the given plan (flattened).
+    """Return all categories for the given plan (flattened), hidden ones included.
+
+    A hidden category still holds transactions and can still be assigned one: only
+    the list offered to classify a pending transaction leaves it out.
 
     Args:
         plan_id: YNAB plan id or "last-used".
@@ -362,12 +365,7 @@ async def get_categories(plan_id: str) -> list[dict[str, Any]]:
     logger.info("Fetching categories for plan %s", plan_id)
     data = await _get(f"/plans/{plan_id}/categories")
     groups: list[dict[str, Any]] = data["data"]["category_groups"]
-    categories: list[dict[str, Any]] = []
-    for group in groups:
-        for cat in group.get("categories", []):
-            if not cat.get("hidden", False):
-                categories.append(cat)
-    return categories
+    return [cat for group in groups for cat in group.get("categories", [])]
 
 
 async def get_month(plan_id: str, month: str = "current") -> dict[str, Any]:

@@ -183,6 +183,18 @@ def test_a_payee_matches_the_merchant_whatever_the_bank_label() -> None:
     assert [m.transaction_id for m in found.transactions] == ["plain", "card"]
 
 
+def test_a_hidden_category_names_its_transaction_and_can_be_searched() -> None:
+    """A hidden category still names its transactions, marked hidden, and filters by it."""
+    categories: list[dict[str, Any]] = [
+        *_TWO_CATEGORIES,
+        {"id": "c-old", "name": "Old gym", "hidden": True},
+    ]
+    txs = [_tx("t1", "2026-09-10", -1_000, category_id="c-old")]
+    found = search.find(txs, _ACCOUNTS, categories, since=date(2026, 9, 1), category_ids=["c-old"])
+    [match] = found.transactions
+    assert match.category == "Old gym (hidden)"
+
+
 def test_an_unknown_category_is_refused_with_what_to_do() -> None:
     """A category id that is not in the plan is named, with where to find one."""
     with pytest.raises(ValueError) as refusal:
