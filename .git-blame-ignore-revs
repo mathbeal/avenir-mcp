@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The avenir-mcp contributors
+# SPDX-License-Identifier: MIT
+
+# chore: state copyright and licence in every file (REUSE)
+# Pure insertion of the two SPDX lines at the top of every source file: skip it so
+# blame reaches the author of the line that follows instead.
+04174eff931233393b1451d46ae482f825b71620
