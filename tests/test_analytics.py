@@ -11,6 +11,8 @@ import pytest
 
 from avenir_mcp import analytics
 
+from .mcp_helpers import FLAT, FORGED
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -105,6 +107,14 @@ def test_budget_vs_actual_carries_nothing_over_once_overspending_cleared_it() ->
     assert analytics.budget_vs_actual(cats)[0].carried_over == 0.0
 
 
+def test_budget_vs_actual_name_and_group_are_made_safe_to_show() -> None:
+    """A category or group name with a line break stays on one line."""
+    cat = _cat("c1", FORGED, budgeted=100_000, activity=-50_000, balance=50_000)
+    cat["category_group_name"] = FORGED
+    result = analytics.budget_vs_actual([cat])[0]
+    assert (result.name, result.group) == (FLAT, FLAT)
+
+
 def test_budget_vs_actual_doctest() -> None:
     """Doctest example: 80.0% utilization."""
     cats = [
@@ -145,6 +155,14 @@ def test_spending_trends_doctest() -> None:
     assert analytics.spending_trends(data)["AWS"] == [
         analytics.MonthSpending(month="2026-01", amount=100.0)
     ]
+
+
+def test_spending_trends_keys_a_forged_category_name_made_safe_to_show() -> None:
+    """The category name, used as the dict key, stays on one line like any other field."""
+    cats = [_cat("c1", FORGED, activity=-100_000)]
+    result = analytics.spending_trends([("2026-04", cats)])
+    assert FLAT in result
+    assert FORGED not in result
 
 
 def test_spending_trends_skips_categories_with_empty_name() -> None:
@@ -264,6 +282,20 @@ def test_month_overview_gives_totals_in_currency_and_only_overspent_categories()
             {"category_id": "c2", "name": "Restaurants", "group": "Everyday", "balance": -12.34}
         ],
     }
+
+
+def test_month_overviews_overspent_category_name_and_group_are_made_safe_to_show() -> None:
+    """An overspent category's name or group with a line break stays on one line."""
+    month = {**_MONTH, "categories": [_month_cat("c9", FORGED, -1000, category_group_name=FORGED)]}
+    [overspent] = analytics.month_overview(month).overspent
+    assert (overspent.name, overspent.group) == (FLAT, FLAT)
+
+
+def test_category_balances_name_and_group_are_made_safe_to_show() -> None:
+    """A category or group name with a line break stays on one line."""
+    cats = [_month_cat("c1", FORGED, 50000, category_group_name=FORGED)]
+    [balance] = analytics.category_balances(cats)
+    assert (balance.name, balance.group) == (FLAT, FLAT)
 
 
 def test_category_balances_are_compact_and_skip_hidden_internal_and_empty() -> None:

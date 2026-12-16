@@ -105,6 +105,14 @@ def test_bank_text_is_made_safe_to_show() -> None:
     assert (match.payee, match.memo) == ("Shop Forged", "a b")
 
 
+def test_a_category_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """The category a transaction is matched to is bank-adjacent text too: one line."""
+    categories = [{"id": "c-food", "name": "Grocer\nies"}]
+    txs = [_tx("t9", "2026-09-10", -1_000, category_id="c-food")]
+    match = search.find(txs, _ACCOUNTS, categories, since=date(2026, 9, 10)).transactions[0]
+    assert match.category == "Grocer ies"
+
+
 @pytest.mark.parametrize(
     ("kw", "message"),
     [

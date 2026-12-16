@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from avenir_mcp.model import Model
+from avenir_mcp.text import untrusted
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +144,7 @@ def score_payee(
     if threshold is None:
         threshold = _DEFAULT_THRESHOLD
 
-    cat_index = {c["id"]: c["name"] for c in categories}
+    cat_index = {c["id"]: untrusted(c["name"]) for c in categories}
     payee = normalize_payee(payee_name)
 
     # Only categories that can still be assigned count: a hidden or deleted one
