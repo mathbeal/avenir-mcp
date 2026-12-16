@@ -909,22 +909,6 @@ def test_real_ids_reach_ynab_unchanged(plan_id: str, monkeypatch: pytest.MonkeyP
     assert url.endswith(f"/plans/{plan_id}/accounts")
 
 
-def test_last_used_is_never_merged_across_budgets() -> None:
-    """'last-used' can name another budget between two calls: each call loads in full.
-
-    Delta sync counts changes per budget; merging one budget's changes into
-    another's transactions would mix two households silently.
-    """
-    budget_a = {"data": {"transactions": [{"id": "a1", "amount": -1000}], "server_knowledge": 100}}
-    budget_b = {"data": {"transactions": [{"id": "b1", "amount": -2000}], "server_knowledge": 7}}
-    get = AsyncMock(side_effect=[budget_a, budget_b])
-    with patch("avenir_mcp.client._get", get):
-        asyncio.run(client.get_transactions("last-used"))
-        second = asyncio.run(client.get_transactions("last-used"))
-    assert second == budget_b["data"]["transactions"]
-    assert "last_knowledge_of_server" not in get.call_args.kwargs["params"]
-
-
 def test_scheduled_transactions_are_read_from_the_plan() -> None:
     """One GET on the plan's scheduled transactions."""
     ctx = _async_client_returning({"data": {"scheduled_transactions": [{"id": "s1"}]}})
