@@ -140,13 +140,37 @@ def test_renaming_to_the_name_it_already_has_changes_nothing() -> None:
             "'rail co' is already the name of another payee: YNAB's API cannot merge two "
             "payees. Merge them in YNAB, or choose another name.",
         ),
+        (
+            "p-rail",
+            "transfer : Checking",
+            "'transfer : Checking' starts with a name YNAB reserves (Transfer :, Starting "
+            "Balance, Manual Balance Adjustment or Reconciliation Balance Adjustment): "
+            "choose another name.",
+        ),
+        (
+            "p-rail",
+            "STARTING BALANCE",
+            "'STARTING BALANCE' starts with a name YNAB reserves (Transfer :, Starting "
+            "Balance, Manual Balance Adjustment or Reconciliation Balance Adjustment): "
+            "choose another name.",
+        ),
     ],
-    ids=["unknown", "deleted", "transfer", "empty", "line break", "too long", "taken"],
+    ids=[
+        "unknown",
+        "deleted",
+        "transfer",
+        "empty",
+        "line break",
+        "too long",
+        "taken",
+        "reserved",
+        "reserved case",
+    ],
 )
 def test_what_ynab_or_the_user_could_not_make_sense_of_is_refused(
     payee_id: str, name: str, expected: str
 ) -> None:
-    """Unknown or deleted payee, a transfer, an empty, forged, too long or taken name.
+    """Unknown or deleted payee, a transfer, an empty, forged, too long, taken or reserved name.
 
     Each message is checked whole: it names the payee and what to do, and a deleted
     payee must not be told it is a transfer's, whose own id holds the word.
