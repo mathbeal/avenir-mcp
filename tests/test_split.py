@@ -74,9 +74,12 @@ def test_plan_makes_untrusted_text_safe_to_show() -> None:
 
 
 def test_lines_must_add_up_to_the_transaction_to_the_cent() -> None:
-    """A difference of one cent is refused, and the message gives both totals."""
-    with pytest.raises(ValueError, match=r"-86\.39.*-86\.40"):
+    """A difference of one cent is refused, and the message gives both totals, word for word."""
+    with pytest.raises(ValueError) as refusal:
         _plan(lines=_lines((-81.15, "c-food"), (-5.24, "c-home")))
+    assert str(refusal.value) == (
+        "The lines add up to -86.39, the transaction is -86.40: they must match exactly."
+    )
 
 
 def test_float_drift_does_not_break_an_exact_sum() -> None:
