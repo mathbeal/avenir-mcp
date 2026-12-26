@@ -94,6 +94,14 @@ def test_a_charge_never_categorised_has_no_category() -> None:
     assert gym.category is None
 
 
+def test_a_category_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """A category name could forge a line beyond the one it names."""
+    forged = [{"id": "c-subs", "name": "Sub\nscriptions"}]
+    found = charges.find(PLAN, [], forged, TODAY)
+    stream = next(c for c in found.charges if c.payee == "STREAMFLIX")
+    assert stream.category == "Sub scriptions"
+
+
 def test_the_most_frequent_category_wins() -> None:
     """Three months in Subscriptions, one elsewhere: Subscriptions."""
     plan = _monthly("STREAMFLIX", -13_490, 15, "c-subs")

@@ -38,8 +38,10 @@ What the server does:
   identifiers, the amounts a budget change or a move assigned before and after, the
   colours of a flag change, a target to restore and, for a renamed payee, its name
   before and after, which its undo needs, readable by
-  its owner only (mode `0600` on Linux and macOS; on Windows, the permissions of its
-  folder apply)
+  its owner only (mode `0600` on Linux and macOS, its folder `0700`, both
+  tightened on every write even if the file or folder already existed more open;
+  a symlink at the journal's path is refused, not followed; on Windows, the
+  permissions of its folder apply)
 - `approve_transactions` acts immediately: it only marks transactions as reviewed.
   Keep your MCP client's per-call confirmation on for it.
 
@@ -258,7 +260,8 @@ a shared server (see [Intended use](#intended-use)).
   `AVENIR_MCP_REQUIRE_ELICITATION=1`, only the user's answer in the client confirms,
   and no code exists that an agent could relay.
 - **Least privilege.** Write tools exist only when enabled. The journal stores
-  identifiers, never payees, memos or transaction amounts. The CI workflows start with
+  identifiers, a budget change's or move's amounts, and a renamed payee's name;
+  never a transaction's amount, payee or memo. The CI workflows start with
   no permission (`permissions: {}`) and grant each job only what it needs.
 - **Economy of mechanism.** Three runtime dependencies; pure logic kept apart from the
   two modules with side effects (see `ARCHITECTURE.md` in the repository).

@@ -96,6 +96,22 @@ def test_known_payee_high_confidence_auto_classify() -> None:
     assert result.category_name == "AWS / Cloud"
 
 
+def test_the_suggested_category_name_is_made_safe_to_show() -> None:
+    """A category name with a line break could forge a line beyond the one it names."""
+    cats = [{"id": "c1", "name": "Office\nrent"}]
+    history = {"AWS": {"c1": 5}}
+    result = classifier.score_payee("AWS", history, cats, threshold=0.90)
+    assert result.category_name == "Office rent"
+
+
+def test_a_candidate_category_name_is_made_safe_to_show() -> None:
+    """A candidate offered when ambiguous is made safe like the auto-classified one."""
+    cats = [{"id": "c1", "name": "Office\nrent"}, {"id": "c2", "name": "AWS / Cloud"}]
+    history = {"AWS": {"c1": 1, "c2": 1}}
+    result = classifier.score_payee("AWS", history, cats, threshold=0.90)
+    assert "Office rent" in [c.category_name for c in result.candidates]
+
+
 def test_threshold_boundary_auto_classify() -> None:
     """Confidence == threshold should set auto_classify=True."""
     history = {"AWS": {"c2": 9, "c1": 1}}  # confidence = 0.9

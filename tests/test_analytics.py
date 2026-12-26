@@ -11,6 +11,8 @@ import pytest
 
 from avenir_mcp import analytics
 
+from .mcp_helpers import FLAT, FORGED
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -76,11 +78,18 @@ def test_budget_vs_actual_preserves_all_categories() -> None:
     assert len(result) == 2
 
 
-def test_budget_vs_actual_actual_is_always_positive() -> None:
-    """The 'actual' field should always be positive (absolute value of activity)."""
+def test_budget_vs_actual_actual_is_positive_for_pure_spending() -> None:
+    """Spending with no refund: 'actual' is positive, as much as was spent."""
     cats = [_cat("c1", "Rent", budgeted=500_000, activity=-400_000)]
     result = analytics.budget_vs_actual(cats)
     assert result[0].actual >= 0.0
+
+
+def test_budget_vs_actual_nets_a_refund_against_spending() -> None:
+    """A refund reduces the expense; a month refunded more than it spent nets negative."""
+    cats = [_cat("c1", "Equipment", budgeted=100_000, activity=50_000, balance=150_000)]
+    result = analytics.budget_vs_actual(cats)
+    assert result[0].actual == -50.0
 
 
 def test_budget_vs_actual_names_what_earlier_months_carried_over() -> None:
@@ -103,6 +112,14 @@ def test_budget_vs_actual_carries_nothing_over_once_overspending_cleared_it() ->
     """An overspent category carries nothing over, as YNAB takes it back to zero."""
     cats = [_cat("c1", "AWS", budgeted=100_000, activity=-150_000, balance=-50_000)]
     assert analytics.budget_vs_actual(cats)[0].carried_over == 0.0
+
+
+def test_budget_vs_actual_name_and_group_are_made_safe_to_show() -> None:
+    """A category or group name with a line break stays on one line."""
+    cat = _cat("c1", FORGED, budgeted=100_000, activity=-50_000, balance=50_000)
+    cat["category_group_name"] = FORGED
+    result = analytics.budget_vs_actual([cat])[0]
+    assert (result.name, result.group) == (FLAT, FLAT)
 
 
 def test_budget_vs_actual_doctest() -> None:
@@ -145,6 +162,14 @@ def test_spending_trends_doctest() -> None:
     assert analytics.spending_trends(data)["AWS"] == [
         analytics.MonthSpending(month="2026-01", amount=100.0)
     ]
+
+
+def test_spending_trends_keys_a_forged_category_name_made_safe_to_show() -> None:
+    """The category name, used as the dict key, stays on one line like any other field."""
+    cats = [_cat("c1", FORGED, activity=-100_000)]
+    result = analytics.spending_trends([("2026-04", cats)])
+    assert FLAT in result
+    assert FORGED not in result
 
 
 def test_spending_trends_skips_categories_with_empty_name() -> None:
@@ -266,6 +291,20 @@ def test_month_overview_gives_totals_in_currency_and_only_overspent_categories()
     }
 
 
+def test_month_overviews_overspent_category_name_and_group_are_made_safe_to_show() -> None:
+    """An overspent category's name or group with a line break stays on one line."""
+    month = {**_MONTH, "categories": [_month_cat("c9", FORGED, -1000, category_group_name=FORGED)]}
+    [overspent] = analytics.month_overview(month).overspent
+    assert (overspent.name, overspent.group) == (FLAT, FLAT)
+
+
+def test_category_balances_name_and_group_are_made_safe_to_show() -> None:
+    """A category or group name with a line break stays on one line."""
+    cats = [_month_cat("c1", FORGED, 50000, category_group_name=FORGED)]
+    [balance] = analytics.category_balances(cats)
+    assert (balance.name, balance.group) == (FLAT, FLAT)
+
+
 def test_category_balances_are_compact_and_skip_hidden_internal_and_empty() -> None:
     """One short line per usable category; empty ones only on request."""
     empty = _month_cat("c6", "Unused", 0, budgeted=0, activity=0)
@@ -301,6 +340,54 @@ def test_budget_vs_actual_and_trends_skip_internal_and_hidden_categories() -> No
     shown = _month_cat("c1", "Groceries", 50000)
     assert [c.name for c in analytics.budget_vs_actual([inflow, hidden, shown])] == ["Groceries"]
     assert list(analytics.spending_trends([("2026-09", [inflow, hidden, shown])])) == ["Groceries"]
+
+
+def test_budget_vs_actual_and_trends_skip_credit_card_payments() -> None:
+    """Paying a credit card moves money between envelopes; it is not spending."""
+    card = _month_cat("c9", "Visa", 0, category_group_name="Credit Card Payments")
+    shown = _month_cat("c1", "Groceries", 50000)
+    assert [c.name for c in analytics.budget_vs_actual([card, shown])] == ["Groceries"]
+    assert list(analytics.spending_trends([("2026-09", [card, shown])])) == ["Groceries"]
+
+
+def test_spending_trends_disambiguates_homonymous_categories_by_group() -> None:
+    """Two categories named "Other" in different groups are kept as two series, not merged."""
+    fun_other = {
+        "id": "c-fun-other",
+        "name": "Other",
+        "category_group_name": "Fun",
+        "activity": -10_000,
+    }
+    misc_other = {
+        "id": "c-misc-other",
+        "name": "Other",
+        "category_group_name": "Misc",
+        "activity": -20_000,
+    }
+    result = analytics.spending_trends([("2026-04-01", [fun_other, misc_other])])
+    assert "Other" not in result
+    assert result["Fun › Other"][0].amount == 10.0
+    assert result["Misc › Other"][0].amount == 20.0
+
+
+def test_spending_trends_homonyms_stay_apart_and_on_one_line_with_a_forged_group() -> None:
+    """A line break in one homonym's group must not merge the two series or break a label."""
+    fun_other = {
+        "id": "c-fun-other",
+        "name": "Other",
+        "category_group_name": FORGED,
+        "activity": -10_000,
+    }
+    misc_other = {
+        "id": "c-misc-other",
+        "name": "Other",
+        "category_group_name": "Misc",
+        "activity": -20_000,
+    }
+    result = analytics.spending_trends([("2026-04-01", [fun_other, misc_other])])
+    assert "Other" not in result
+    assert result[f"{FLAT} › Other"][0].amount == 10.0
+    assert result["Misc › Other"][0].amount == 20.0
 
 
 def test_budget_vs_actual_names_each_category_group() -> None:

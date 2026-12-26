@@ -131,7 +131,7 @@ def listing(
             Payee(
                 payee_id=payee["id"],
                 name=untrusted(payee["name"]),
-                merchant=normalize_payee(payee["name"]),
+                merchant=normalize_payee(untrusted(payee["name"])),
                 transactions=count,
                 last_date=latest or None,
             )

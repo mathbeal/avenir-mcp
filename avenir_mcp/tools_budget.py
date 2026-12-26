@@ -16,6 +16,7 @@ from avenir_mcp import analytics, app, client, forecast, schedule, search
 from avenir_mcp.amounts import Amount
 from avenir_mcp.app import WRITE_TAG, check_month, mcp, set_read_only_wording
 from avenir_mcp.model import Model
+from avenir_mcp.text import untrusted
 
 MAX_TREND_MONTHS = 24
 """Two years: one YNAB request per month, well within the hourly limit."""
@@ -108,7 +109,7 @@ async def list_plans() -> list[PlanSummary]:
     return [
         PlanSummary(
             id=budget["id"],
-            name=budget["name"],
+            name=untrusted(budget["name"]),
             first_month=budget.get("first_month"),
             last_month=budget.get("last_month"),
         )
@@ -206,10 +207,12 @@ async def get_budget_vs_actual(
     Use it for "am I over budget?" or "which categories are nearly used up?".
     Give month as the first day of a month, YYYY-MM-01; any other day is refused.
     'current' is the month in progress, where a share under 100 may only mean the
-    month is not over. Amounts in currency units, spending as a positive number;
+    month is not over. Amounts in currency units; spending net of any refund, so a
+    category refunded more than it spent shows a negative amount and
     utilization_pct above 100 means over budget. carried_over says what the months
     before left in the category, so budgeted plus carried_over is what the month had
-    to spend: a category can be over its budget and still have something left. For
+    to spend: a category can be over its budget and still have something left.
+    Categories that pay a credit card are left out, as paying one is not spending. For
     what is still available in each category use get_category_balances; for the
     month's totals, get_monthly_summary; for the months before, get_spending_trends.
     One YNAB request; changes nothing.
@@ -245,11 +248,14 @@ async def get_spending_trends(
     Use it for "is my grocery spending going up?" or to compare months. months_count
     counts back from the current month, included: the default 3 gives this month and
     the two before it, and the current one is still partial. A plan younger than that
-    gives the months it holds. The result maps each category name to its spending
-    month by month, oldest first, as a positive number in currency units. For a
-    single month use get_category_balances or get_budget_vs_actual; for the months
-    ahead, forecast_balance. One YNAB request for the list of months, then one per
-    month, so a year of months costs twelve requests; changes nothing.
+    gives the months it holds. The result maps each category's name to its spending,
+    oldest month first, in currency units, net of any refund so a month refunded more
+    than it spent shows a negative amount. Two categories sharing a name are each
+    labelled "Group › Name" instead, so their spending is not merged. Categories that
+    pay a credit card are left out, as paying one is not spending. For a single month
+    use get_category_balances or get_budget_vs_actual; for the months ahead,
+    forecast_balance. One YNAB request for the list of months, then one per month, so a
+    year of months costs twelve requests; changes nothing.
 
     Args:
         plan_id: YNAB plan id or 'last-used'.
@@ -302,7 +308,10 @@ async def list_category_groups(plan_id: str) -> list[CategoryGroup]:
         The groups' ids and names.
     """
     logger.info("Tool called: list_category_groups(plan_id=%r)", plan_id)
-    return [CategoryGroup(**group) for group in await client.get_category_groups(plan_id)]
+    return [
+        CategoryGroup(id=group["id"], name=untrusted(group["name"]))
+        for group in await client.get_category_groups(plan_id)
+    ]
 
 
 @mcp.tool(
@@ -333,7 +342,10 @@ async def list_accounts(plan_id: str) -> list[Account]:
         The accounts not deleted, with their balances.
     """
     logger.info("Tool called: list_accounts(plan_id=%r)", plan_id)
-    return [Account(**account) for account in await client.get_accounts(plan_id)]
+    return [
+        Account(**{**account, "name": untrusted(account["name"])})
+        for account in await client.get_accounts(plan_id)
+    ]
 
 
 @mcp.tool(

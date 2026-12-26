@@ -56,6 +56,29 @@ def _base_url() -> str:
 _SEGMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 
 
+def _checked_segment(segment: str) -> str:
+    """Refuse a value that is not a single plain path segment.
+
+    Called on every id, month or literal before it is written to a log line, so that
+    one holding a line break cannot forge a log line before `_url` would have refused it.
+
+    Args:
+        segment: An id, month or literal YNAB expects as one path segment.
+
+    Returns:
+        The segment, unchanged.
+
+    Raises:
+        ValueError: If it is not a YNAB id.
+    """
+    if not _SEGMENT.fullmatch(segment):
+        raise ValueError(
+            f"{segment!r} is not a YNAB id: use the ids returned by list_plans, "
+            "list_accounts or the other tools."
+        )
+    return segment
+
+
 def _url(path: str) -> str:
     """Build the full URL of an API path whose every segment is a plain id or name.
 
@@ -72,11 +95,7 @@ def _url(path: str) -> str:
         ValueError: If a segment is not a YNAB id.
     """
     for segment in path.strip("/").split("/"):
-        if not _SEGMENT.fullmatch(segment):
-            raise ValueError(
-                f"{segment!r} is not a YNAB id: use the ids returned by list_plans, "
-                "list_accounts or the other tools."
-            )
+        _checked_segment(segment)
     return f"{_base_url()}{path}"
 
 
@@ -344,7 +363,7 @@ async def get_currency_format(plan_id: str) -> dict[str, Any]:
         The currency_format dict ("decimal_digits", "iso_code", …), or
         amounts.DEFAULT_CURRENCY_FORMAT when YNAB has none set for this plan.
     """
-    logger.info("Fetching currency format for plan %s", plan_id)
+    logger.info("Fetching currency format for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/settings")
     currency_format = data["data"]["settings"]["currency_format"]
     return currency_format if currency_format is not None else amounts.DEFAULT_CURRENCY_FORMAT
@@ -359,7 +378,7 @@ async def get_categories(plan_id: str) -> list[dict[str, Any]]:
     Returns:
         Flat list of category dicts (id, name, category_group_id, hidden, …).
     """
-    logger.info("Fetching categories for plan %s", plan_id)
+    logger.info("Fetching categories for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/categories")
     groups: list[dict[str, Any]] = data["data"]["category_groups"]
     categories: list[dict[str, Any]] = []
@@ -380,7 +399,7 @@ async def get_month(plan_id: str, month: str = "current") -> dict[str, Any]:
     Returns:
         Month dict with budgeted, activity, balance, income, overspend.
     """
-    logger.info("Fetching month %s for plan %s", month, plan_id)
+    logger.info("Fetching month %s for plan %s", _checked_segment(month), _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/months/{month}")
     return data["data"]["month"]  # type: ignore[no-any-return]
 
@@ -395,7 +414,9 @@ async def get_month_categories(plan_id: str, month: str = "current") -> list[dic
     Returns:
         List of category dicts enriched with budgeted, activity, balance for that month.
     """
-    logger.info("Fetching month categories for %s / %s", plan_id, month)
+    logger.info(
+        "Fetching month categories for %s / %s", _checked_segment(plan_id), _checked_segment(month)
+    )
     month_data = await get_month(plan_id, month)
     categories: list[dict[str, Any]] = []
     for group in month_data.get("categories", []):
@@ -438,11 +459,11 @@ async def get_transactions(
         params["last_knowledge_of_server"] = _CACHE[cache_key]["server_knowledge"]
         logger.info(
             "Delta sync: fetching transactions for %s since knowledge=%s",
-            plan_id,
+            _checked_segment(plan_id),
             params["last_knowledge_of_server"],
         )
     else:
-        logger.info("Fetching transactions for plan %s (full load)", plan_id)
+        logger.info("Fetching transactions for plan %s (full load)", _checked_segment(plan_id))
 
     data = await _get(f"/plans/{plan_id}/transactions", params=params)
     payload = data["data"]
@@ -477,7 +498,7 @@ async def get_scheduled_transactions(plan_id: str) -> list[dict[str, Any]]:
     Returns:
         List of scheduled transaction dicts, amounts in milliunits.
     """
-    logger.info("Fetching scheduled transactions for plan %s", plan_id)
+    logger.info("Fetching scheduled transactions for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/scheduled_transactions")
     return data["data"]["scheduled_transactions"]  # type: ignore[no-any-return]
 
@@ -495,7 +516,7 @@ async def get_months(plan_id: str) -> list[dict[str, Any]]:
     Returns:
         List of month summary dicts with month, budgeted, activity, balance.
     """
-    logger.info("Fetching months list for plan %s", plan_id)
+    logger.info("Fetching months list for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/months")
     return data["data"]["months"]  # type: ignore[no-any-return]
 
@@ -515,7 +536,7 @@ async def get_category_groups(plan_id: str) -> list[dict[str, Any]]:
     Returns:
         List of {"id", "name"} dicts.
     """
-    logger.info("Fetching category groups for plan %s", plan_id)
+    logger.info("Fetching category groups for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/categories")
     return [
         {"id": group["id"], "name": group["name"]}
@@ -538,7 +559,9 @@ async def get_category_tree(plan_id: str) -> list[dict[str, Any]]:
     Returns:
         List of {"id", "name", "category_ids"} dicts.
     """
-    logger.info("Fetching category groups and their categories for plan %s", plan_id)
+    logger.info(
+        "Fetching category groups and their categories for plan %s", _checked_segment(plan_id)
+    )
     data = await _get(f"/plans/{plan_id}/categories")
     return [
         {
@@ -564,7 +587,7 @@ async def create_category(plan_id: str, category_group_id: str, name: str) -> di
     Returns:
         The created category dict from the YNAB API response.
     """
-    logger.info("Creating a category in group %s", category_group_id)
+    logger.info("Creating a category in group %s", _checked_segment(category_group_id))
     body = {"category": {"name": name, "category_group_id": category_group_id}}
     data = await _post(f"/plans/{plan_id}/categories", body)
     return data["data"]["category"]  # type: ignore[no-any-return]
@@ -617,7 +640,11 @@ async def set_category_budgeted(
     Returns:
         The updated month-category dict from the YNAB API response.
     """
-    logger.info("Setting the budgeted amount of category %s for %s", category_id, month)
+    logger.info(
+        "Setting the budgeted amount of category %s for %s",
+        _checked_segment(category_id),
+        _checked_segment(month),
+    )
     body = {"category": {"budgeted": amount_to_milliunit(amount)}}
     data = await _patch(f"/plans/{plan_id}/months/{month}/categories/{category_id}", body)
     return data["data"]["category"]  # type: ignore[no-any-return]
@@ -667,7 +694,7 @@ async def get_accounts(plan_id: str) -> list[dict[str, Any]]:
         List of dicts: id, name, type, on_budget, closed, balance,
         cleared_balance, uncleared_balance, bank_link, last_reconciled.
     """
-    logger.info("Fetching accounts for plan %s", plan_id)
+    logger.info("Fetching accounts for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/accounts")
     return [
         {
@@ -702,7 +729,7 @@ async def get_debt_terms(plan_id: str) -> list[dict[str, Any]]:
         and interest_rates (percent), minimum_payments and escrow_amounts (currency
         units), each a dict from YYYY-MM-DD to its value, empty when YNAB has none.
     """
-    logger.info("Fetching accounts and their loan terms for plan %s", plan_id)
+    logger.info("Fetching accounts and their loan terms for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/accounts")
     return [
         {
@@ -762,7 +789,9 @@ async def create_transactions(
         tx.update({key: item[key] for key in _OPTIONAL_TX_FIELDS if item.get(key)})
         tx.update({"cleared": "cleared", "approved": approved})
         transactions.append(tx)
-    logger.info("Creating %d transactions on account %s", len(transactions), account_id)
+    logger.info(
+        "Creating %d transactions on account %s", len(transactions), _checked_segment(account_id)
+    )
     data = await _post(f"/plans/{plan_id}/transactions", {"transactions": transactions})
     payload = data["data"]
     return {
@@ -829,7 +858,9 @@ async def split_transaction(plan_id: str, tx_id: str, lines: list[dict[str, Any]
         if line.get("memo"):
             sub["memo"] = line["memo"]
         subtransactions.append(sub)
-    logger.info("Splitting transaction %s into %d lines", tx_id, len(subtransactions))
+    logger.info(
+        "Splitting transaction %s into %d lines", _checked_segment(tx_id), len(subtransactions)
+    )
     body = {
         "transactions": [{"id": tx_id, "category_id": None, "subtransactions": subtransactions}]
     }
@@ -858,7 +889,7 @@ async def update_category(
         fields["name"] = name
     if category_group_id is not None:
         fields["category_group_id"] = category_group_id
-    logger.info("Updating category %s (%s)", category_id, ", ".join(fields))
+    logger.info("Updating category %s (%s)", _checked_segment(category_id), ", ".join(fields))
     data = await _patch(f"/plans/{plan_id}/categories/{category_id}", {"category": fields})
     return data["data"]["category"]  # type: ignore[no-any-return]
 
@@ -877,7 +908,7 @@ async def set_category_target(
     Returns:
         The updated category dict.
     """
-    logger.info("Setting the target of category %s", category_id)
+    logger.info("Setting the target of category %s", _checked_segment(category_id))
     data = await _patch(f"/plans/{plan_id}/categories/{category_id}", {"category": fields})
     return data["data"]["category"]  # type: ignore[no-any-return]
 
@@ -891,7 +922,7 @@ async def get_payees(plan_id: str) -> list[dict[str, Any]]:
     Returns:
         List of payee dicts (id, name, transfer_account_id, deleted).
     """
-    logger.info("Fetching payees for plan %s", plan_id)
+    logger.info("Fetching payees for plan %s", _checked_segment(plan_id))
     data = await _get(f"/plans/{plan_id}/payees")
     return data["data"]["payees"]  # type: ignore[no-any-return]
 
@@ -907,7 +938,7 @@ async def rename_payee(plan_id: str, payee_id: str, name: str) -> dict[str, Any]
     Returns:
         The updated payee dict.
     """
-    logger.info("Renaming payee %s", payee_id)
+    logger.info("Renaming payee %s", _checked_segment(payee_id))
     data = await _patch(f"/plans/{plan_id}/payees/{payee_id}", {"payee": {"name": name}})
     return data["data"]["payee"]  # type: ignore[no-any-return]
 
@@ -956,5 +987,5 @@ async def delete_transaction(plan_id: str, tx_id: str) -> None:
         plan_id: YNAB plan id or "last-used".
         tx_id: Transaction UUID.
     """
-    logger.info("Deleting transaction %s", tx_id)
+    logger.info("Deleting transaction %s", _checked_segment(tx_id))
     await _delete(f"/plans/{plan_id}/transactions/{tx_id}")
