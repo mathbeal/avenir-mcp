@@ -33,8 +33,10 @@ own pull request, when the maintainer decides it should (a release has shipped b
 with the plugin still pinned to the previous version).
 
 The `release-number` job of `quality.yml` fails the pull request if its title or any
-of the five files above disagrees with step 1's number. Merge it like any other pull
-request: CI green, approved, nothing else changed.
+of the four version-bearing files above disagrees with step 1's number; it does not
+check `CHANGELOG.md`, which `changelog.yml` verifies separately once the tag is
+pushed (step 4). Merge it like any other pull request: CI green, approved, nothing
+else changed.
 
 ## 3. Confirm CI is green on the merge commit
 
