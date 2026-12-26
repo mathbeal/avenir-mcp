@@ -10,6 +10,7 @@ from typing import Any
 
 from avenir_mcp import client
 from avenir_mcp.model import Model
+from avenir_mcp.text import untrusted
 
 logger = logging.getLogger(__name__)
 
@@ -75,8 +76,8 @@ def budget_vs_actual(
         results.append(
             BudgetUsage(
                 id=cat.get("id", ""),
-                name=cat.get("name", ""),
-                group=cat.get("category_group_name", ""),
+                name=untrusted(cat.get("name", "")),
+                group=untrusted(cat.get("category_group_name", "")),
                 budgeted=budgeted,
                 carried_over=carried_over,
                 actual=actual,
@@ -119,7 +120,7 @@ def spending_trends(
     trends: dict[str, list[MonthSpending]] = {}
     for month_label, categories in months_data:
         for cat in filter(_usable, categories):
-            name = cat.get("name")
+            name = untrusted(cat.get("name"))
             if not name:
                 continue
             amount = client.milliunit_to_amount(abs(cat.get("activity", 0)))
@@ -271,8 +272,8 @@ def month_overview(month: dict[str, Any]) -> MonthOverview:
             overspent.append(
                 Overspent(
                     category_id=cat["id"],
-                    name=cat["name"],
-                    group=cat.get("category_group_name", ""),
+                    name=untrusted(cat["name"]),
+                    group=untrusted(cat.get("category_group_name", "")),
                     balance=amount(balance),
                 )
             )
@@ -303,8 +304,8 @@ def category_balances(
     return [
         CategoryBalance(
             category_id=cat["id"],
-            name=cat["name"],
-            group=cat.get("category_group_name", ""),
+            name=untrusted(cat["name"]),
+            group=untrusted(cat.get("category_group_name", "")),
             budgeted=amount(cat.get("budgeted", 0)),
             activity=amount(cat.get("activity", 0)),
             balance=amount(cat.get("balance", 0)),

@@ -131,7 +131,13 @@ def occurrences(
         # category carried that very id. On its own line, so the pragma covers no more
         # than this one lookup.
         of_item = item.get("category_id") or ""  # pragma: no mutate
-        category = "Split" if split else categories.get(of_item)
+        found_category = categories.get(of_item)
+        if split:
+            category = "Split"
+        elif found_category is not None:
+            category = untrusted(found_category)
+        else:
+            category = None
         for day in _dates(
             date.fromisoformat(item["date_first"]),
             date.fromisoformat(item["date_next"]),
@@ -147,7 +153,7 @@ def occurrences(
                     amount=milliunit_to_amount(item["amount"]),
                     payee=untrusted(item.get("payee_name")),
                     memo=untrusted(item["memo"]) if item.get("memo") else None,
-                    account=accounts.get(item["account_id"], ""),
+                    account=untrusted(accounts.get(item["account_id"], "")),
                     category=category,
                     frequency=item["frequency"],
                     transfer=bool(item.get("transfer_account_id")),
