@@ -154,7 +154,10 @@ def test_a_removed_target_hides_the_demo_plans_own() -> None:
 
 def _category(state: fake_ynab.DemoBudget, cat_id: str, month: str) -> dict[str, Any]:
     """One category of a month, as the stand-in serves it."""
-    return next(c for c in state.month(month)["categories"] if c["id"] == cat_id)
+    category: dict[str, Any] = next(
+        c for c in state.month(month)["categories"] if c["id"] == cat_id
+    )
+    return category
 
 
 def test_a_positive_available_amount_carries_into_the_next_month() -> None:
