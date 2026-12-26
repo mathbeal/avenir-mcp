@@ -101,6 +101,19 @@ def test_categories_leave_out_a_hidden_one() -> None:
     assert "c-gym" not in {c.category_id for c in result.categories}
 
 
+def test_category_label_marks_a_hidden_category_and_cleans_its_name() -> None:
+    """A hidden category's name is made safe to show, then marked "(hidden)"."""
+    category = {"name": "Old\ngym", "hidden": True}
+    assert triage.category_label(category) == "Old gym (hidden)"
+
+
+def test_category_label_keeps_the_hidden_mark_on_a_name_long_enough_to_be_cut() -> None:
+    """HIDDEN_MARK before untrusted() would push a long name past MAX_TEXT and get cut."""
+    category: dict[str, Any] = {"name": "A" * 100, "hidden": True}
+    expected = text.untrusted(category["name"]) + triage.HIDDEN_MARK
+    assert triage.category_label(category) == expected
+
+
 def test_items_are_newest_first_and_paginated_with_a_cursor() -> None:
     """A page holds `limit` items; next_cursor fetches the rest, then is None."""
     txs = [_tx(f"p{i}", f"Shop {i}", date=f"2026-09-{i:02d}") for i in range(1, 6)]
