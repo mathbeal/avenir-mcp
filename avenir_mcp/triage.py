@@ -372,7 +372,7 @@ def prepare(  # pylint: disable=too-many-arguments
                 CategoryChoice(
                     category_id=c["id"],
                     name=untrusted(c["name"]),
-                    group=untrusted(c.get("category_group_name", "")),
+                    group=untrusted(c.get("category_group_name")),
                 )
                 for c in categories
                 if not c.get("deleted") and c["id"] not in uncategorized

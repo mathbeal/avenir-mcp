@@ -153,7 +153,7 @@ def occurrences(
                     amount=milliunit_to_amount(item["amount"]),
                     payee=untrusted(item.get("payee_name")),
                     memo=untrusted(item["memo"]) if item.get("memo") else None,
-                    account=untrusted(accounts.get(item["account_id"], "")),
+                    account=untrusted(accounts.get(item["account_id"])),
                     category=category,
                     frequency=item["frequency"],
                     transfer=bool(item.get("transfer_account_id")),
