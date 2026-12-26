@@ -2,7 +2,7 @@
 
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). How decisions
 are made and who does what: [GOVERNANCE.md](GOVERNANCE.md). How the code is organised:
-[ARCHITECTURE.md](ARCHITECTURE.md).
+[ARCHITECTURE.md](ARCHITECTURE.md). How a version is published: [RELEASE.md](RELEASE.md).
 
 ## Getting set up
 
