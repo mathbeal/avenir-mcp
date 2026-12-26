@@ -63,7 +63,7 @@ Nothing is changed here: apply_categories assigns a category, or replaces one.
 | `items[].account` | string | Account name. |
 | `items[].suggestion` | object \| null | Category suggested by the history, or null when there is none clear enough. |
 | `items[].possible_transfer_with` | string \| null | Another pending transaction with the opposite amount on another account, within 3 days: probably one transfer imported as two. Link them in YNAB rather than categorising them. Null otherwise. |
-| `categories` | array of object | Every category that can be assigned; on the first page only, empty on the next ones. |
+| `categories` | array of object | Every category to choose from, hidden ones left out; on the first page only, empty on the next ones. |
 | `categories[].category_id` | string | Category id to pass to apply_categories. |
 | `categories[].name` | string | Category name. |
 | `categories[].group` | string | Name of its group. |

@@ -23,7 +23,7 @@ from avenir_mcp.client import milliunit_to_amount
 from avenir_mcp.journal import Move
 from avenir_mcp.model import Model
 from avenir_mcp.text import untrusted
-from avenir_mcp.triage import CARD_CATEGORY, card_payments, internal_uncategorized
+from avenir_mcp.triage import CARD_CATEGORY, card_payments, category_label, internal_uncategorized
 
 CONFIRMATION_TTL_SECONDS = 600
 # Turns what is confirmed, models included, into plain JSON data before hashing it.
@@ -123,7 +123,7 @@ def plan_categorization(
             payment category, or a transaction twice.
     """
     by_id = {tx["id"]: tx for tx in transactions}
-    names = {c["id"]: c["name"] for c in categories}
+    names = {c["id"]: category_label(c) for c in categories}
     refused = (internal_uncategorized(categories), card_payments(categories))
     seen: set[str] = set()
     changes: list[Change] = []
@@ -190,7 +190,7 @@ def plan_undo(
         The changes back, and the transactions left alone.
     """
     by_id = {tx["id"]: tx for tx in transactions}
-    names = {c["id"]: c["name"] for c in categories}
+    names = {c["id"]: category_label(c) for c in categories}
     changes: list[Change] = []
     conflicts: list[str] = []
     for move in moves:

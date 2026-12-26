@@ -17,6 +17,7 @@ from avenir_mcp.amounts import Amount
 from avenir_mcp.app import WRITE_TAG, check_month, mcp, set_read_only_wording
 from avenir_mcp.model import Model
 from avenir_mcp.text import untrusted
+from avenir_mcp.triage import category_label
 
 MAX_TREND_MONTHS = 24
 """Two years: one YNAB request per month, well within the hourly limit."""
@@ -484,7 +485,7 @@ async def list_scheduled_transactions(
         for item in await client.get_scheduled_transactions(plan_id)
         if account_ids is None or item["account_id"] in account_ids
     ]
-    categories = {c["id"]: c["name"] for c in await client.get_categories(plan_id)}
+    categories = {c["id"]: category_label(c) for c in await client.get_categories(plan_id)}
     found = schedule.occurrences(scheduled, accounts, categories, since, until)
     money = [o.amount for o in found if not o.transfer]
     return Scheduled(
