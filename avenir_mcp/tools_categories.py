@@ -19,6 +19,7 @@ from avenir_mcp.app import WRITE_TAG, check_month, mcp
 from avenir_mcp.confirm import WriteStatus, gate, merged, peek, reissue
 from avenir_mcp.model import Model
 from avenir_mcp.text import one_line, untrusted
+from avenir_mcp.triage import category_label
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +128,7 @@ async def update_category(  # pylint: disable=too-many-arguments
         status="nothing_to_do",
         message="Nothing to change.",
         category_id=category_id,
-        from_name=untrusted(category["name"]),
+        from_name=untrusted(category_label(category)),
         to_name=untrusted(new_name),
         from_group=untrusted(category.get("category_group_name", "")),
         to_group=untrusted(groups.get(new_group, "")),

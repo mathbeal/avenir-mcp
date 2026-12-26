@@ -105,6 +105,14 @@ def test_bank_text_is_made_safe_to_show() -> None:
     assert (match.payee, match.memo) == ("Shop Forged", "a b")
 
 
+def test_a_category_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """The category a transaction is matched to is bank-adjacent text too: one line."""
+    categories = [{"id": "c-food", "name": "Grocer\nies"}]
+    txs = [_tx("t9", "2026-09-10", -1_000, category_id="c-food")]
+    match = search.find(txs, _ACCOUNTS, categories, since=date(2026, 9, 10)).transactions[0]
+    assert match.category == "Grocer ies"
+
+
 @pytest.mark.parametrize(
     ("kw", "message"),
     [
@@ -181,6 +189,18 @@ def test_a_payee_matches_the_merchant_whatever_the_bank_label() -> None:
     ]
     found = search.find(txs, _ACCOUNTS, _CATEGORIES, since=date(2026, 9, 1), payee="acme")
     assert [m.transaction_id for m in found.transactions] == ["plain", "card"]
+
+
+def test_a_hidden_category_names_its_transaction_and_can_be_searched() -> None:
+    """A hidden category still names its transactions, marked hidden, and filters by it."""
+    categories: list[dict[str, Any]] = [
+        *_TWO_CATEGORIES,
+        {"id": "c-old", "name": "Old gym", "hidden": True},
+    ]
+    txs = [_tx("t1", "2026-09-10", -1_000, category_id="c-old")]
+    found = search.find(txs, _ACCOUNTS, categories, since=date(2026, 9, 1), category_ids=["c-old"])
+    [match] = found.transactions
+    assert match.category == "Old gym (hidden)"
 
 
 def test_an_unknown_category_is_refused_with_what_to_do() -> None:

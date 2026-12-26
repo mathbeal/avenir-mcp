@@ -245,6 +245,7 @@ def test_the_schema_tells_agents_the_length_ynab_accepts(ynab: FakePayees) -> No
         ({"name": "   "}, "empty"),
         ({"name": "Market\nFresh"}, "line break"),
         ({"name": "RAIL CO"}, "already the name"),
+        ({"name": "Transfer : Checking"}, "starts with a name YNAB reserves"),
         ({"name": "Market\x00Fresh"}, "NUL"),
         ({"name": "M" * 501}, "at most 500"),
         ({"name": ""}, "at least 1"),

@@ -17,6 +17,8 @@ from fastmcp import Client
 
 from avenir_mcp import server
 
+from .mcp_helpers import FLAT, FORGED
+
 _BUDGETS = [{"id": "b1", "name": "Personal", "last_modified_on": "2026-09-24", "extra": "x"}]
 _CATS = [
     {"id": "c1", "name": "Groceries", "category_group_name": "Everyday", "budgeted": 1},
@@ -116,6 +118,41 @@ def test_accounts_resource_lists_open_accounts_in_currency() -> None:
             "on_budget": True,
             "balance": 12.5,
         }
+    ]
+
+
+def test_plans_resource_makes_a_forged_name_safe_to_show() -> None:
+    """A plan name with a line break stays on one line in the resource's JSON."""
+    forged = [{"id": "b1", "name": FORGED, "last_modified_on": "2026-09-24"}]
+    with patch("avenir_mcp.client.get_plans", AsyncMock(return_value=forged)):
+        plans = json.loads(_read("ynab://plans"))
+    assert plans == [{"plan_id": "b1", "name": FLAT, "last_modified_on": "2026-09-24"}]
+
+
+def test_categories_resource_makes_a_forged_name_and_group_safe_to_show() -> None:
+    """A category or group name with a line break stays on one line in the resource's JSON."""
+    forged = [{"id": "c1", "name": FORGED, "category_group_name": FORGED, "budgeted": 1}]
+    with patch("avenir_mcp.client.get_categories", AsyncMock(return_value=forged)):
+        groups = json.loads(_read("ynab://plans/b1/categories"))
+    assert groups == [{"group": FLAT, "categories": [{"category_id": "c1", "name": FLAT}]}]
+
+
+def test_accounts_resource_makes_a_forged_name_safe_to_show() -> None:
+    """An account name with a line break stays on one line in the resource's JSON."""
+    forged = [
+        {
+            "id": "a1",
+            "name": FORGED,
+            "type": "checking",
+            "on_budget": True,
+            "closed": False,
+            "balance": 12.5,
+        }
+    ]
+    with patch("avenir_mcp.client.get_accounts", AsyncMock(return_value=forged)):
+        accounts = json.loads(_read("ynab://plans/b1/accounts"))
+    assert accounts == [
+        {"account_id": "a1", "name": FLAT, "type": "checking", "on_budget": True, "balance": 12.5}
     ]
 
 

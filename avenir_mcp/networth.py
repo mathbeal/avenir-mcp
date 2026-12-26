@@ -15,6 +15,7 @@ from typing import Any
 
 from avenir_mcp.client import amount_to_milliunit, milliunit_to_amount
 from avenir_mcp.model import Model
+from avenir_mcp.text import untrusted
 
 MAX_MONTHS = 24
 """Two years, as get_spending_trends: the answer stays short enough to read."""
@@ -170,5 +171,5 @@ def trend(
         first_net_worth=milliunit_to_amount(net[0]),
         last_net_worth=milliunit_to_amount(net[-1]),
         change=milliunit_to_amount(net[-1] - net[0]),
-        accounts=[a["name"] for a in accounts if not a["closed"] or any(held[a["id"]])],
+        accounts=[untrusted(a["name"]) for a in accounts if not a["closed"] or any(held[a["id"]])],
     )
