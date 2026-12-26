@@ -37,9 +37,15 @@ def default_currency_format() -> None:
     """
 
 
-def test_generated_files_are_current() -> None:
+@pytest.fixture(scope="module", name="generated_pages")
+def fixture_generated_pages() -> dict[Path, str]:
+    """Every generated file and its expected content, generated once for all tests here."""
+    return pages.generated()
+
+
+def test_generated_files_are_current(generated_pages: dict[Path, str]) -> None:
     """Tool reference, security page and every JSON example match the code today."""
-    for path, text in pages.generated().items():
+    for path, text in generated_pages.items():
         assert path.read_text(encoding="utf-8") == text, f"{path.name}: {REGENERATE}"
 
 
@@ -196,9 +202,9 @@ def test_every_home_page_shows_the_tour_with_its_own_caption(language: str) -> N
 
 
 @pytest.mark.parametrize("language", TRANSLATED)
-def test_every_written_page_is_translated(language: str) -> None:
+def test_every_written_page_is_translated(language: str, generated_pages: dict[Path, str]) -> None:
     """Each translation has every hand-written page English has, and no other."""
-    generated = {p for p in pages.generated() if p.suffix == ".md"}
+    generated = {p for p in generated_pages if p.suffix == ".md"}
     english = _english_pages() - {p.relative_to(CONTENT) for p in generated}
     translated = {
         p.relative_to(CONTENT / language)

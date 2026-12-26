@@ -91,6 +91,14 @@ def test_forecast_uses_open_budget_accounts_and_shows_its_assumptions() -> None:
     assert data["months"][-1]["end"] == 1500.0 - 400.0 * 3 - 30.0 * 3
 
 
+def test_an_account_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """An account name listed among the assumptions could forge a line beyond its own."""
+    forged = [{**_ACCOUNTS[0], "name": "Checking\nForged"}]
+    with patch("avenir_mcp.client.get_accounts", AsyncMock(return_value=forged)):
+        data = _call({"plan_id": "b1", "until": "2026-10"}).structured_content
+    assert data["accounts"] == ["Checking Forged"]
+
+
 def test_forecast_can_be_limited_to_chosen_accounts() -> None:
     """account_ids narrows both the starting balance and the history."""
     data = _call(

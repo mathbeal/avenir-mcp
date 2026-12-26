@@ -94,6 +94,26 @@ def test_categories_are_listed_once_without_deleted_ones() -> None:
     ]
 
 
+def test_categories_leave_out_a_hidden_one() -> None:
+    """A hidden category is not offered to classify with, unlike a plain one."""
+    categories = [*_CATEGORIES, {"id": "c-gym", "name": "Old gym", "hidden": True}]
+    result = triage.prepare([_tx("p1", "Unknown Cafe")], categories)
+    assert "c-gym" not in {c.category_id for c in result.categories}
+
+
+def test_category_label_marks_a_hidden_category_and_cleans_its_name() -> None:
+    """A hidden category's name is made safe to show, then marked "(hidden)"."""
+    category = {"name": "Old\ngym", "hidden": True}
+    assert triage.category_label(category) == "Old gym (hidden)"
+
+
+def test_category_label_keeps_the_hidden_mark_on_a_name_long_enough_to_be_cut() -> None:
+    """HIDDEN_MARK before untrusted() would push a long name past MAX_TEXT and get cut."""
+    category: dict[str, Any] = {"name": "A" * 100, "hidden": True}
+    expected = text.untrusted(category["name"]) + triage.HIDDEN_MARK
+    assert triage.category_label(category) == expected
+
+
 def test_items_are_newest_first_and_paginated_with_a_cursor() -> None:
     """A page holds `limit` items; next_cursor fetches the rest, then is None."""
     txs = [_tx(f"p{i}", f"Shop {i}", date=f"2026-09-{i:02d}") for i in range(1, 6)]
@@ -288,6 +308,22 @@ def test_a_category_in_no_group_is_offered_with_an_empty_group() -> None:
     loose: list[dict[str, Any]] = [{"id": "c-loose", "name": "Loose", "deleted": False}]
     page = triage.prepare([_tx("p1", "SHOP")], loose)
     assert [(c.category_id, c.group) for c in page.categories] == [("c-loose", "")]
+
+
+def test_an_account_name_with_a_line_break_is_made_safe_to_show() -> None:
+    """The account a pending transaction sits on is untrusted text too: one line."""
+    item = triage.prepare([_tx("p1", "SHOP", account_name="Main\nchecking")], _CATEGORIES).items[0]
+    assert item.account == "Main checking"
+
+
+def test_a_category_name_and_group_with_a_line_break_are_made_safe_to_show() -> None:
+    """The categories offered to the agent are made safe like every other field."""
+    forged: list[dict[str, Any]] = [
+        {"id": "c-x", "name": "Shop\ning", "category_group_name": "Every\nday", "deleted": False}
+    ]
+    page = triage.prepare([_tx("p1", "SHOP")], forged)
+    [choice] = page.categories
+    assert (choice.name, choice.group) == ("Shop ing", "Every day")
 
 
 def test_a_transaction_of_nothing_is_not_money_out() -> None:

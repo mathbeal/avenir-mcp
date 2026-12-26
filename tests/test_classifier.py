@@ -96,6 +96,22 @@ def test_known_payee_high_confidence_auto_classify() -> None:
     assert result.category_name == "AWS / Cloud"
 
 
+def test_the_suggested_category_name_is_made_safe_to_show() -> None:
+    """A category name with a line break could forge a line beyond the one it names."""
+    cats = [{"id": "c1", "name": "Office\nrent"}]
+    history = {"AWS": {"c1": 5}}
+    result = classifier.score_payee("AWS", history, cats, threshold=0.90)
+    assert result.category_name == "Office rent"
+
+
+def test_a_candidate_category_name_is_made_safe_to_show() -> None:
+    """A candidate offered when ambiguous is made safe like the auto-classified one."""
+    cats = [{"id": "c1", "name": "Office\nrent"}, {"id": "c2", "name": "AWS / Cloud"}]
+    history = {"AWS": {"c1": 1, "c2": 1}}
+    result = classifier.score_payee("AWS", history, cats, threshold=0.90)
+    assert "Office rent" in [c.category_name for c in result.candidates]
+
+
 def test_threshold_boundary_auto_classify() -> None:
     """Confidence == threshold should set auto_classify=True."""
     history = {"AWS": {"c2": 9, "c1": 1}}  # confidence = 0.9
@@ -225,6 +241,18 @@ def test_score_payee_counts_only_available_categories() -> None:
     """Past assignments to a vanished category do not dilute the confidence."""
     history = {"AWS": {"c-hidden": 9, "c2": 3}}
     result = classifier.score_payee("AWS", history, _CATEGORIES)
+    assert result.auto_classify is True
+    assert result.category_id == "c2"
+
+
+def test_score_payee_ignores_a_category_present_but_hidden() -> None:
+    """A category YNAB returns but marks hidden still does not get suggested."""
+    categories: list[dict[str, Any]] = [
+        *_CATEGORIES,
+        {"id": "c-gym", "name": "Old gym", "hidden": True},
+    ]
+    history = {"AWS": {"c-gym": 9, "c2": 3}}
+    result = classifier.score_payee("AWS", history, categories)
     assert result.auto_classify is True
     assert result.category_id == "c2"
 
