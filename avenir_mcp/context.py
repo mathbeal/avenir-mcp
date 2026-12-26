@@ -17,6 +17,7 @@ from typing import Any
 from avenir_mcp import YNAB_API_VERSION, client
 from avenir_mcp.app import mcp
 from avenir_mcp.text import untrusted
+from avenir_mcp.triage import category_label
 
 _INTERNAL_GROUP = "Internal Master Category"
 
@@ -141,9 +142,7 @@ async def categories(plan_id: str) -> str:
     for cat in await client.get_categories(plan_id):
         group = cat.get("category_group_name", "")
         if group != _INTERNAL_GROUP:
-            groups[untrusted(group)].append(
-                {"category_id": cat["id"], "name": untrusted(cat["name"])}
-            )
+            groups[untrusted(group)].append({"category_id": cat["id"], "name": category_label(cat)})
     return _dump([{"group": group, "categories": cats} for group, cats in groups.items()])
 
 

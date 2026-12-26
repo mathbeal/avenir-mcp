@@ -18,6 +18,7 @@ from avenir_mcp import forecast
 from avenir_mcp.classifier import normalize_payee
 from avenir_mcp.model import Model
 from avenir_mcp.text import untrusted
+from avenir_mcp.triage import category_label
 
 
 class RecurringCharge(Model):
@@ -128,7 +129,7 @@ def find(
         (_merchant(item), item["amount"] < 0) for item in scheduled if not item.get("deleted")
     )
     category_of = _categories(
-        transactions, set(months), {c["id"]: untrusted(c["name"]) for c in categories}
+        transactions, set(months), {c["id"]: category_label(c) for c in categories}
     )
     found = []
     for r in forecast.recurring(transactions, today):

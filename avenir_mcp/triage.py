@@ -101,7 +101,8 @@ class Triage(Model):
     items: list[PendingItem]
     """This page of pending transactions, newest first."""
     categories: list[CategoryChoice]
-    """Every category that can be assigned; on the first page only, empty on the next ones."""
+    """Every category to choose from, hidden ones left out; on the first page only, empty on
+    the next ones."""
     next_cursor: str | None
     """Pass it back to get the next page; null on the last page."""
 
@@ -171,6 +172,26 @@ CARD_CATEGORY = (
     "was paid for."
 )
 """Why a credit card payment category is refused on a transaction or a split line."""
+
+
+HIDDEN_MARK = " (hidden)"
+"""Appended to a hidden category's name wherever one is resolved for display."""
+
+
+def category_label(category: dict[str, Any]) -> str:
+    """Name a category for display, marked when YNAB has it hidden.
+
+    Cleaned up first, so HIDDEN_MARK appended after is never lost to a name long
+    enough to be cut.
+
+    Args:
+        category: A YNAB category.
+
+    Returns:
+        Its name, made safe to show, with HIDDEN_MARK appended when it is hidden.
+    """
+    name = untrusted(category["name"])
+    return name + HIDDEN_MARK if category.get("hidden") else name
 
 
 def card_payments(categories: list[dict[str, Any]]) -> set[str]:
@@ -372,10 +393,10 @@ def prepare(  # pylint: disable=too-many-arguments
                 CategoryChoice(
                     category_id=c["id"],
                     name=untrusted(c["name"]),
-                    group=untrusted(c.get("category_group_name", "")),
+                    group=untrusted(c.get("category_group_name")),
                 )
                 for c in categories
-                if not c.get("deleted") and c["id"] not in uncategorized
+                if not c.get("deleted") and not c.get("hidden") and c["id"] not in uncategorized
             ]
         ),
         next_cursor=_encode_cursor(end) if end < len(items) else None,

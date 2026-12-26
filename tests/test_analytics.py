@@ -390,6 +390,25 @@ def test_spending_trends_homonyms_stay_apart_and_on_one_line_with_a_forged_group
     assert result["Misc › Other"][0].amount == 20.0
 
 
+def test_spending_trends_card_payment_homonym_does_not_force_a_group_label() -> None:
+    """A card payment sharing a spending category's name must not force "Group › Name"."""
+    card = {
+        "id": "c-card-rent",
+        "name": "Rent",
+        "category_group_name": "Credit Card Payments",
+        "activity": -5_000,
+    }
+    spending = {
+        "id": "c-spending-rent",
+        "name": "Rent",
+        "category_group_name": "Everyday",
+        "activity": -10_000,
+    }
+    result = analytics.spending_trends([("2026-04-01", [card, spending])])
+    assert "Everyday › Rent" not in result
+    assert result["Rent"][0].amount == 10.0
+
+
 def test_budget_vs_actual_names_each_category_group() -> None:
     """Categories come with their group (Fun → Tennis), for grouped reviews and charts."""
     cats = [
