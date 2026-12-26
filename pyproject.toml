@@ -256,6 +256,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_payoff.py",
     "tests/test_properties.py",
     "tests/test_protocol_create.py",
+    "tests/test_protocol_currency_precision.py",
     "tests/test_protocol_runway.py",
     "tests/test_protocol_savings.py",
     "tests/test_reconcile.py",
