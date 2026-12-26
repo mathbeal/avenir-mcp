@@ -77,8 +77,8 @@ def budget_vs_actual(
         results.append(
             BudgetUsage(
                 id=cat.get("id", ""),
-                name=untrusted(cat.get("name", "")),
-                group=untrusted(cat.get("category_group_name", "")),
+                name=untrusted(cat.get("name")),
+                group=untrusted(cat.get("category_group_name")),
                 budgeted=budgeted,
                 carried_over=carried_over,
                 actual=actual,
@@ -117,7 +117,7 @@ def _trend_labels(months_data: list[tuple[str, list[dict[str, Any]]]]) -> dict[s
             if name:
                 cats_by_id[cat.get("id", "")] = (
                     name,
-                    untrusted(cat.get("category_group_name", "")),
+                    untrusted(cat.get("category_group_name")),
                 )
 
     ids_by_name: dict[str, set[str]] = {}
@@ -324,7 +324,7 @@ def month_overview(month: dict[str, Any]) -> MonthOverview:
                 Overspent(
                     category_id=cat["id"],
                     name=untrusted(cat["name"]),
-                    group=untrusted(cat.get("category_group_name", "")),
+                    group=untrusted(cat.get("category_group_name")),
                     balance=amount(balance),
                 )
             )
@@ -356,7 +356,7 @@ def category_balances(
         CategoryBalance(
             category_id=cat["id"],
             name=untrusted(cat["name"]),
-            group=untrusted(cat.get("category_group_name", "")),
+            group=untrusted(cat.get("category_group_name")),
             budgeted=amount(cat.get("budgeted", 0)),
             activity=amount(cat.get("activity", 0)),
             balance=amount(cat.get("balance", 0)),
