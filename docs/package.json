@@ -28,6 +28,7 @@
   "overrides": {
     "http-cache-semantics": "^4.3.0",
     "postcss-nested": "^7.0.2",
-    "css-what": "^8.1.0"
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2"
   }
 }
