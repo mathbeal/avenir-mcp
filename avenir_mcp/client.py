@@ -10,6 +10,7 @@ import logging
 import math
 import os
 import re
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -99,11 +100,17 @@ def _url(path: str) -> str:
     return f"{_base_url()}{path}"
 
 
-# The plan YNAB last opened: a moving target, never cached.
+# The plan YNAB last opened: a moving target, never cached by this name.
 LAST_USED = "last-used"
 
-# Delta-sync cache: {plan_id: {"server_knowledge": int, "transactions": {tx_id: tx}}}
-_CACHE: dict[str, dict[str, Any]] = {}
+# "last-used" and an OAuth token's "default" may each name a different plan next
+# call: caching either would merge two plans' changes once the name points elsewhere.
+_MOVING_PLAN_IDS = frozenset({LAST_USED, "default"})
+
+# Delta-sync cache: {plan_id: {"server_knowledge": int, "transactions": {tx_id: tx}}},
+# oldest-reloaded plan first so get_transactions() can evict past _CACHE_LIMIT.
+_CACHE_LIMIT = 4
+_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
 
 def _api_key() -> SecretStr:
@@ -449,11 +456,11 @@ async def get_transactions(
     if uncategorized_only:
         params["type"] = "uncategorized"
 
-    # Delta sync, only for a named plan and no filter: "last-used" may name another
-    # plan from one call to the next, and changes are counted per plan.
-    cache_key = plan_id
-    cached = not since_date and not uncategorized_only and plan_id != LAST_USED
-    if cached and cache_key in _CACHE:
+    # Delta sync, only for a named plan and no filter: a moving plan id's changes
+    # are never counted per plan, since the plan it names can change between calls.
+    cache_key = None if since_date or uncategorized_only or plan_id in _MOVING_PLAN_IDS else plan_id
+    if cache_key is not None and cache_key in _CACHE:
+        _CACHE.move_to_end(cache_key)
         params["last_knowledge_of_server"] = _CACHE[cache_key]["server_knowledge"]
         logger.info(
             "Delta sync: fetching transactions for %s since knowledge=%s",
@@ -466,7 +473,7 @@ async def get_transactions(
     data = await _get(f"/plans/{plan_id}/transactions", params=params)
     payload = data["data"]
     transactions: list[dict[str, Any]] = payload["transactions"]
-    if not cached:
+    if cache_key is None:
         return [tx for tx in transactions if not tx.get("deleted")]
 
     # A delta only holds what changed since the last load: merge it into the
@@ -484,6 +491,9 @@ async def get_transactions(
         "server_knowledge": payload.get("server_knowledge", 0),
         "transactions": known,
     }
+    _CACHE.move_to_end(cache_key)
+    if len(_CACHE) > _CACHE_LIMIT:
+        _CACHE.popitem(last=False)
     return list(known.values())
 
 
