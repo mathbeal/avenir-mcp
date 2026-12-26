@@ -103,16 +103,12 @@ def _url(path: str) -> str:
 # The plan YNAB last opened: a moving target, never cached by this name.
 LAST_USED = "last-used"
 
-# Plan ids that may name a different plan from one call to the next: "last-used"
-# follows the plan last opened in YNAB; an OAuth app's token gets the same thing
-# under the name "default". Caching under either name would merge two plans'
-# changes if the token later points elsewhere.
+# "last-used" and an OAuth token's "default" may each name a different plan next
+# call: caching either would merge two plans' changes once the name points elsewhere.
 _MOVING_PLAN_IDS = frozenset({LAST_USED, "default"})
 
 # Delta-sync cache: {plan_id: {"server_knowledge": int, "transactions": {tx_id: tx}}},
-# oldest-reloaded plan first. An OrderedDict lets get_transactions() evict that
-# plan once _CACHE_LIMIT is reached, so a long-running process does not keep every
-# plan ever queried in memory.
+# oldest-reloaded plan first so get_transactions() can evict past _CACHE_LIMIT.
 _CACHE_LIMIT = 4
 _CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
@@ -364,25 +360,6 @@ async def get_plans() -> list[dict[str, Any]]:
     return data["data"]["plans"]  # type: ignore[no-any-return]
 
 
-def _cache_key(plan_id: str) -> str | None:
-    """Give the id to cache *plan_id*'s delta sync under, if any.
-
-    "last-used" and "default" may each name a different plan on the next call:
-    resolving either to a real id would need YNAB to say which plan it is today,
-    and the only operation that says so (`GET /plans/{plan_id}`) returns the whole
-    plan, which `api/coverage.toml` excludes for that reason. Short of that, an
-    alias is never cached under its own name.
-
-    Args:
-        plan_id: YNAB plan id, "last-used" or "default".
-
-    Returns:
-        *plan_id* itself when it already is a real plan id; None when it is an
-        alias that must not be cached.
-    """
-    return None if plan_id in _MOVING_PLAN_IDS else plan_id
-
-
 async def get_currency_format(plan_id: str) -> dict[str, Any]:
     """Return the plan's currency format: how many decimal digits it uses, its symbol.
 
@@ -479,10 +456,9 @@ async def get_transactions(
     if uncategorized_only:
         params["type"] = "uncategorized"
 
-    # Delta sync, only for a named plan and no filter: "last-used" and "default"
-    # may each name a different plan from one call to the next, and changes are
-    # counted per plan.
-    cache_key = None if since_date or uncategorized_only else _cache_key(plan_id)
+    # Delta sync, only for a named plan and no filter: a moving plan id's changes
+    # are never counted per plan, since the plan it names can change between calls.
+    cache_key = None if since_date or uncategorized_only or plan_id in _MOVING_PLAN_IDS else plan_id
     if cache_key is not None and cache_key in _CACHE:
         _CACHE.move_to_end(cache_key)
         params["last_knowledge_of_server"] = _CACHE[cache_key]["server_knowledge"]
