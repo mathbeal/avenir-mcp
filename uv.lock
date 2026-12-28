@@ -170,13 +170,13 @@ dev = [
     { name = "hypothesis", specifier = "==6.177.1" },
     { name = "mutmut", specifier = "==3.10.0" },
     { name = "mypy", specifier = "==2.5.0" },
-    { name = "pylint", specifier = "==4.2.0" },
+    { name = "pylint", specifier = "==4.2.1" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-benchmark", specifier = "==5.3.1" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pyyaml", specifier = "==6.0.5" },
     { name = "ruff", specifier = "==0.17.8" },
-    { name = "types-pyyaml", specifier = "==6.0.12.20261217" },
+    { name = "types-pyyaml", specifier = "==6.0.12.20261220" },
     { name = "vulture", specifier = "==2.16" },
 ]
 
@@ -1563,7 +1563,7 @@ crypto = [
 
 [[package]]
 name = "pylint"
-version = "4.2.0"
+version = "4.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "astroid" },
@@ -1574,9 +1574,9 @@ dependencies = [
     { name = "platformdirs" },
     { name = "tomlkit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/30/5e/5a1e8c476c1a5905cbd7bc19057e1e21bab8d24dc3e6379538ad77351728/pylint-4.2.0.tar.gz", hash = "sha256:6549f5534b6236aaa0848657a049b1a87cf95613f2bc7927aeb8301f744307d2", size = 1834709, upload-time = "2026-12-09T22:27:15.025Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a4/9c/9514cdeb4390fc6b7a681117a6bf31b8ea45b6fe5a44c99d5c46e72dc9ee/pylint-4.2.1.tar.gz", hash = "sha256:a3ef6a6e0d8028dcc89ca7226e4e52dafd3d1c9fd713142be9e8aeaa1e54bd0f", size = 1842875, upload-time = "2026-12-20T22:26:56.467Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2a/a6/ecbf1132a56b3b89381b55c38537df2f5a40c1c625e40879fa571e6ac262/pylint-4.2.0-py3-none-any.whl", hash = "sha256:a27a8965acb8192949c409a144dec02b59d33c274f9637be8aa0f01bc8a6aed5", size = 602609, upload-time = "2026-12-09T22:27:13.287Z" },
+    { url = "https://files.pythonhosted.org/packages/11/47/bd7d28ddca4a1ffcf1f78eac161678f50f69bae2a84d77aa1ae30d1e99ef/pylint-4.2.1-py3-none-any.whl", hash = "sha256:fe86f1ba4647f6b43bd541f19029c2d3cf0ee96104eff96949dc46626c5da983", size = 604989, upload-time = "2026-12-20T22:26:54.551Z" },
 ]
 
 [[package]]
@@ -2138,11 +2138,11 @@ wheels = [
 
 [[package]]
 name = "types-pyyaml"
-version = "6.0.12.20261217"
+version = "6.0.12.20261220"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/9a/37/1e224390143c8abdfba444586e5f393b237aea10ae2811316d02ee108b7d/types_pyyaml-6.0.12.20261217.tar.gz", hash = "sha256:34474947c7dde601b2afef65857add97b9abd5a3f22b84b57202aa5449db892f", size = 19390, upload-time = "2026-12-17T07:51:55.656Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a8/15/2448ba21f33c8a1b1eef7fdc2626dee3064bf46c0d285def28b110db4b8e/types_pyyaml-6.0.12.20261220.tar.gz", hash = "sha256:3b04312cb013424b07765f8ab386cd26b5e2b7f22026afe2ea74e3992726067e", size = 19436, upload-time = "2026-12-20T07:17:30.204Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/59/bbfe6fc3205ac9bdd33ccf4814ad076e756aedd603bb9bf3454db4c32cfe/types_pyyaml-6.0.12.20261217-py3-none-any.whl", hash = "sha256:046572601c2bbc19561b8dbc9f9c1fdc3e8c560230f9b36f10c1dcc00e50731d", size = 21488, upload-time = "2026-12-17T07:51:54.898Z" },
+    { url = "https://files.pythonhosted.org/packages/36/78/3c3a46c49bddee9391e86f327088e5a052f188d47f92b5e1b91a7f82ab3f/types_pyyaml-6.0.12.20261220-py3-none-any.whl", hash = "sha256:d64bf06d1c034cfbf3c9abebefdb3df3432511e21703a2225322b1d7f973feee", size = 21498, upload-time = "2026-12-20T07:17:29.359Z" },
 ]
 
 [[package]]
